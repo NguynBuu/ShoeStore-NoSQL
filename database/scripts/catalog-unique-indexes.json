@@ -1,0 +1,50 @@
+[
+  {
+    "createIndexes": "users",
+    "indexes": [
+      {
+        "key": {
+          "email": 1
+        },
+        "name": "uq_users_email",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 2
+        }
+      }
+    ]
+  },
+  {
+    "createIndexes": "products",
+    "indexes": [
+      {
+        "key": {
+          "variants.sku": 1
+        },
+        "name": "uq_products_variant_sku",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 2
+        }
+      }
+    ]
+  },
+  {
+    "createIndexes": "categories",
+    "indexes": [
+      {
+        "key": {
+          "name": 1
+        },
+        "name": "uq_categories_name",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 1
+        }
+      }
+    ]
+  }
+]

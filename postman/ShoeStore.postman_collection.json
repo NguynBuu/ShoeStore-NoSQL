@@ -1,0 +1,2923 @@
+{
+  "info": {
+    "name": "ShoeStore API · Giai đoạn 04",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Các nhóm đầu chỉ đọc dữ liệu hoặc xác thực. Nhóm Ghi chỉ chạy trên backend kiểm thử được xác nhận bởi health check."
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(body.status === 'UP' && body.database === 'ShoeStore' && body.mongodb === 'CONNECTED')) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Public Catalog",
+      "item": [
+        {
+          "name": "Danh sách danh mục",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body) && body.every(row => row.status === 'ACTIVE' && /^[a-f0-9]{24}$/.test(row._id) && Number.isInteger(row.productCount)))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết danh mục",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(/^[a-f0-9]{24}$/.test(body._id) && body.status === 'ACTIVE' && Number.isInteger(body.productCount))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(/^[a-f0-9]{24}$/.test(body.product._id) && body.product.categoryId === body.category._id && Array.isArray(body.product.variants) && Array.isArray(body.product.images) && typeof body.rating.average === 'number')) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm sản phẩm theo tên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?q=Air%20Force",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Air Force"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo danh mục",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?categoryId={{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo khoảng giá",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?minPrice=500000&maxPrice=3000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "minPrice",
+                  "value": "500000"
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "3000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc size và màu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?sizes=39&colors=Tr%E1%BA%AFng",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sizes",
+                  "value": "39"
+                },
+                {
+                  "key": "colors",
+                  "value": "Trắng"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc nhiều điều kiện",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?categories={{categoryId}}&brands=Nike&genders=UNISEX&sizes=39&colors=Tr%E1%BA%AFng&inStock=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "categories",
+                  "value": "{{categoryId}}"
+                },
+                {
+                  "key": "brands",
+                  "value": "Nike"
+                },
+                {
+                  "key": "genders",
+                  "value": "UNISEX"
+                },
+                {
+                  "key": "sizes",
+                  "value": "39"
+                },
+                {
+                  "key": "colors",
+                  "value": "Trắng"
+                },
+                {
+                  "key": "inStock",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sắp xếp theo giá giảm dần",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?sort=price-desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price-desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "    if (!(body.content.every((row, i) => i === 0 || body.content[i - 1].price >= row.price))) throw new Error(\"Kết quả không đúng bộ lọc hoặc thứ tự.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân trang",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=2&size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "    if (!(body.page === 2 && body.size === 3)) throw new Error(\"Kết quả không đúng bộ lọc hoặc thứ tự.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lựa chọn bộ lọc",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/filter-options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "filter-options"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(['categories', 'brands', 'sizes', 'colors', 'genders'].every(key => Array.isArray(body[key])) && 'minPrice' in body && 'maxPrice' in body)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facets theo danh mục",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/facets?categoryId={{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "facets"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(['categories', 'brands', 'sizes', 'colors', 'genders'].every(key => Array.isArray(body[key])) && 'minPrice' in body && 'maxPrice' in body)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID danh mục sai định dạng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/invalid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "invalid"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(body.code === 'VALIDATION_ERROR' && typeof body.message === 'string')) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sản phẩm không tồn tại",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{missingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{missingId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(body.code === 'NOT_FOUND' && typeof body.message === 'string')) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kích thước trang không hợp lệ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(body.code === 'VALIDATION_ERROR' && typeof body.message === 'string')) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ký tự regex được tìm như văn bản",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products?q=.*",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ".*"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.page) && Number.isInteger(body.size) && Number.isInteger(body.totalElements) && Number.isInteger(body.totalPages) && body.content.length <= body.size)) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "    if (!(body.content.length === 0)) throw new Error(\"Kết quả không đúng bộ lọc hoặc thứ tự.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trang chủ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "home"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(['categories', 'newArrivals', 'featured', 'bestSellers'].every(key => Array.isArray(body[key])))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sản phẩm mới",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/new-arrivals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "new-arrivals"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body) && body.every(row => typeof row.price === 'number' && typeof row.sold === 'number' && row.status === 'ACTIVE'))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sản phẩm nổi bật",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/featured",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "featured"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body) && body.every(row => typeof row.price === 'number' && typeof row.sold === 'number' && row.status === 'ACTIVE'))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sản phẩm bán chạy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/best-sellers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "best-sellers"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body) && body.every(row => typeof row.price === 'number' && typeof row.sold === 'number' && row.status === 'ACTIVE'))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "    if (!(body.every((row, i) => i === 0 || body[i - 1].sold >= row.sold))) throw new Error(\"Kết quả không đúng bộ lọc hoặc thứ tự.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sản phẩm liên quan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/related",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "related"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cấu trúc response\", () => {",
+                  "    const body = pm.response.json();",
+                  "    if (!(Array.isArray(body) && body.every(row => typeof row.price === 'number' && typeof row.sold === 'number' && row.status === 'ACTIVE'))) throw new Error(\"Response không đúng hợp đồng.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Đăng nhập Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const template = {\"email\":\"{{customerEmail}}\",\"password\":\"{{customerPassword}}\"};",
+                  "for (const [key, value] of Object.entries(template)) {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                  "        template[key] = pm.variables.get(value.slice(2, -2));",
+                  "    }",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(template));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(typeof body.accessToken === 'string' && body.tokenType === 'Bearer' && body.expiresIn > 0 && body.user.role === \"CUSTOMER\")) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});",
+                  "if (typeof body.accessToken === 'string') {",
+                  "    pm.environment.set(\"customerToken\", body.accessToken);",
+                  "    pm.environment.set(\"customerId\", body.user._id);",
+                  "    pm.environment.set('accessToken', body.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const template = {\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"};",
+                  "for (const [key, value] of Object.entries(template)) {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                  "        template[key] = pm.variables.get(value.slice(2, -2));",
+                  "    }",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(template));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(typeof body.accessToken === 'string' && body.tokenType === 'Bearer' && body.expiresIn > 0 && body.user.role === \"ADMIN\")) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});",
+                  "if (typeof body.accessToken === 'string') {",
+                  "    pm.environment.set(\"adminToken\", body.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập sai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"missing@example.com\",\n  \"password\": \"invalid-example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(body.code === \"INVALID_CREDENTIALS\" && typeof body.message === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Hồ sơ hiện tại",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(typeof body._id === 'string' && ['CUSTOMER','ADMIN'].includes(body.role))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(body.code === \"UNAUTHORIZED\" && typeof body.message === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin Users",
+      "item": [
+        {
+          "name": "Danh sách khách hàng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?page=1&size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.page.content) && body.page.content.every(row => row.role === 'CUSTOMER'))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết khách hàng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{customerId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(body.user.role === 'CUSTOMER' && Array.isArray(body.orders))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer bị từ chối truy cập Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(body.code === \"FORBIDDEN\" && typeof body.message === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin Categories",
+      "item": [
+        {
+          "name": "Danh sách danh mục quản trị",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.totalElements))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin Products",
+      "item": [
+        {
+          "name": "Danh sách sản phẩm quản trị",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.totalElements))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết sản phẩm quản trị",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.variants) && typeof body.categoryId === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin Inventory",
+      "item": [
+        {
+          "name": "Lọc sắp hết hàng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/inventory?availability=LOW_STOCK",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "inventory"
+              ],
+              "query": [
+                {
+                  "key": "availability",
+                  "value": "LOW_STOCK"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Không có passwordHash trong JSON', () => {",
+                  "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                  "});",
+                  "pm.test('Cấu trúc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.content) && Number.isInteger(body.totalElements) && body.content.every(row => row.stock > 0 && row.stock <= 5))) throw new Error('Phản hồi không đúng hợp đồng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ghi · Chỉ database kiểm thử",
+      "description": "Chỉ chạy sau khi chuẩn bị một backend riêng kết nối ShoeStore_test. Mọi request trong thư mục xác nhận database qua /health trước khi gửi.",
+      "item": [
+        {
+          "name": "Authentication",
+          "item": [
+            {
+              "name": "Đăng ký khách hàng kiểm thử",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/auth/register",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Khách Postman\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"phone\": \"0912345678\",\n  \"role\": \"ADMIN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const template = {\"fullName\":\"Khách Postman\",\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\",\"phone\":\"0912345678\",\"role\":\"ADMIN\"};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.role === 'CUSTOMER' && body.status === 'ACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "if (body._id) pm.environment.set('testUserId', body._id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Đăng nhập khách hàng vừa tạo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/auth/login",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const template = {\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(typeof body.accessToken === 'string' && body.tokenType === 'Bearer' && body.expiresIn > 0 && body.user.role === \"CUSTOMER\")) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "if (typeof body.accessToken === 'string') {",
+                      "    pm.environment.set(\"testCustomerToken\", body.accessToken);",
+                      "    pm.environment.set(\"testUserId\", body.user._id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Đăng nhập Admin của database test",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/auth/login",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const template = {\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(typeof body.accessToken === 'string' && body.tokenType === 'Bearer' && body.expiresIn > 0 && body.user.role === \"ADMIN\")) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "if (typeof body.accessToken === 'string') {",
+                      "    pm.environment.set(\"testAdminToken\", body.accessToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Sửa hồ sơ kiểm thử",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testCustomerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/users/me",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Khách Postman Đã Sửa\",\n  \"phone\": \"0912345678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.fullName === 'Khách Postman Đã Sửa' && body.role === 'CUSTOMER')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "const next = pm.response.headers.get('Authorization');",
+                      "if (next?.startsWith('Bearer ')) pm.environment.set('testCustomerToken', next.slice(7));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Đổi mật khẩu kiểm thử",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testCustomerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/users/me/password",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{testPassword}}\",\n  \"newPassword\": \"{{testNewPassword}}\",\n  \"confirmPassword\": \"{{testNewPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const template = {\"currentPassword\":\"{{testPassword}}\",\"newPassword\":\"{{testNewPassword}}\",\"confirmPassword\":\"{{testNewPassword}}\"};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Token trước khi đổi mật khẩu bị từ chối",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testCustomerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/users/me",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.code === \"UNAUTHORIZED\" && typeof body.message === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Admin Users",
+          "item": [
+            {
+              "name": "Khóa khách hàng kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/users/{{testUserId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "users",
+                    "{{testUserId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"LOCKED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'LOCKED')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mở khóa khách hàng kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/users/{{testUserId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "users",
+                    "{{testUserId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'ACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Admin Categories",
+          "item": [
+            {
+              "name": "Tạo danh mục kiểm thử",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/categories",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{testCategoryName}}\",\n  \"description\": \"Danh mục Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "pm.variables.set('testCategoryName', 'Danh mục Postman ' + Date.now());",
+                      "const template = {\"name\":\"{{testCategoryName}}\",\"description\":\"Danh mục Postman\"};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'ACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "if (body._id) pm.environment.set('testCategoryId', body._id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Ẩn danh mục kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/categories/{{testCategoryId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "categories",
+                    "{{testCategoryId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'INACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kích hoạt danh mục kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/categories/{{testCategoryId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "categories",
+                    "{{testCategoryId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'ACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Admin Products",
+          "item": [
+            {
+              "name": "Tạo sản phẩm kiểm thử",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/products",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "products"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Giày Postman Kiểm Thử\",\n  \"brand\": \"Postman\",\n  \"categoryId\": \"{{testCategoryId}}\",\n  \"gender\": \"UNISEX\",\n  \"price\": 300000,\n  \"status\": \"ACTIVE\",\n  \"variants\": [\n    {\n      \"sku\": \"PLACEHOLDER\",\n      \"size\": 39,\n      \"color\": \"Trắng\",\n      \"stock\": 4,\n      \"status\": \"ACTIVE\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "pm.variables.set('skuForCreate', 'POSTMAN-' + Date.now());",
+                      "const template = {\"name\":\"Giày Postman Kiểm Thử\",\"brand\":\"Postman\",\"categoryId\":\"{{testCategoryId}}\",\"gender\":\"UNISEX\",\"price\":300000,\"status\":\"ACTIVE\",\"variants\":[{\"sku\":\"PLACEHOLDER\",\"size\":39,\"color\":\"Trắng\",\"stock\":4,\"status\":\"ACTIVE\"}]};",
+                      "for (const [key, value] of Object.entries(template)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) {",
+                      "        template[key] = pm.variables.get(value.slice(2, -2));",
+                      "    }",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(template));",
+                      "const payload = JSON.parse(pm.request.body.raw);",
+                      "payload.variants[0].sku = pm.variables.get('skuForCreate');",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'ACTIVE' && body.variants[0].stock === 4)) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});",
+                      "if (body._id) { pm.environment.set('testProductId', body._id); pm.environment.set('testSku', body.variants[0].sku); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Ngừng bán sản phẩm kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/products/{{testProductId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "products",
+                    "{{testProductId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'INACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Kích hoạt sản phẩm kiểm thử",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/products/{{testProductId}}/status",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "products",
+                    "{{testProductId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.status === 'ACTIVE')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Admin Inventory",
+          "item": [
+            {
+              "name": "Đặt tồn kho kiểm thử 4 → 8",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/products/{{testProductId}}/variants/{{testSku}}/stock",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "products",
+                    "{{testProductId}}",
+                    "variants",
+                    "{{testSku}}",
+                    "stock"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedStock\": 4,\n  \"stock\": 8\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.stock === 8)) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Xung đột tồn kho khi dùng giá trị cũ",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{testAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{testBaseUrl}}/admin/products/{{testProductId}}/variants/{{testSku}}/stock",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "products",
+                    "{{testProductId}}",
+                    "variants",
+                    "{{testSku}}",
+                    "stock"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedStock\": 4,\n  \"stock\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "const body = pm.response.json();",
+                      "pm.test('Không có passwordHash trong JSON', () => {",
+                      "    if (JSON.stringify(body).includes('\"passwordHash\":')) throw new Error('Phản hồi có trường nhạy cảm.');",
+                      "});",
+                      "pm.test('Cấu trúc phản hồi', () => {",
+                      "    if (!(body.code === \"STOCK_CHANGED\" && typeof body.message === 'string')) throw new Error('Phản hồi không đúng hợp đồng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

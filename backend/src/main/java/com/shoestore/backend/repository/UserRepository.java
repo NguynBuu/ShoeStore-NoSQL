@@ -11,6 +11,8 @@ public interface UserRepository extends MongoRepository<User, ObjectId> {
 
 	Optional<User> findByEmail(String email);
 
+	Optional<User> findByEmailIgnoreCase(String email);
+
 	boolean existsByEmail(String email);
 
 	List<User> findByRoleAndStatus(Role role, Boolean status);

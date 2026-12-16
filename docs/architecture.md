@@ -3,10 +3,13 @@
 ```mermaid
 flowchart LR
     UI["React + Vite · 5173"] -->|Hiện tại| Mock["Service demo · localStorage"]
-    UI -.->|REST JSON dự kiến| Controller["Spring Boot Controller · 8080"]
-    Controller -.-> Service["Service nghiệp vụ dự kiến"]
-    Service -.-> Repository["6 MongoRepository"]
-    Repository --> MongoDB["MongoDB ShoeStore · 27017"]
+    UI -.->|Tích hợp dự kiến| Security["Spring Security · 8080"]
+    Security --> Controller["Controller công khai, tài khoản và quản trị"]
+    Security -->|Kiểm tra tài khoản hiện tại khi có JWT| Data
+    Controller --> Service["UserService, CategoryService và ProductService"]
+    Service --> Data["MongoRepository và MongoTemplate"]
+    Inventory["InventoryService"] --> Data
+    Data --> MongoDB["MongoDB ShoeStore · 27017"]
     Health["GET /api/health"] -->|MongoTemplate · ping| MongoDB
 ```
 
@@ -40,3 +43,7 @@ ShoeStore-NoSQL/
 ```
 
 Backend đã có sáu Document, bốn lớp nhúng và sáu `MongoRepository<…, ObjectId>` với truy vấn cơ bản theo thuộc tính. `HealthController` lấy database từ `MongoTemplate` và gửi `ping` qua MongoDB driver với thời hạn 2 giây. Test tích hợp chạy theo yêu cầu trên database đã có seed và chỉ đếm, đọc, đối chiếu dữ liệu. Xem [ánh xạ và lệnh kiểm tra](database-design.md#ánh-xạ-spring-data-mongodb).
+
+`CategoryController` và `ProductController` phục vụ các GET công khai. `CategoryService`, `ProductService` và `InventoryService` có thao tác quản trị nội bộ. `CatalogQueries` xây dựng truy vấn MongoDB, `CatalogMapper` chuyển Document sang DTO và `GlobalExceptionHandler` thống nhất lỗi HTTP. Các lớp trong `dto/request` và `dto/response` mô tả dữ liệu danh mục, sản phẩm, bộ lọc và tồn kho. Xem [hợp đồng REST API](api-contract.md).
+
+`SecurityConfig` áp dụng Spring Security stateless trước Controller. `AccountJwtConverter` đọc tài khoản hiện tại từ MongoDB khi có JWT hợp lệ. `SecurityErrors` trả JSON cho lỗi xác thực và phân quyền trong filter chain. Các Controller quản trị gọi lại Service giai đoạn 03 dưới quyền `ROLE_ADMIN`. `UserService` quản lý BCrypt, hồ sơ, tìm kiếm và khóa tài khoản khách hàng. Xem [thiết kế bảo mật](security-design.md).

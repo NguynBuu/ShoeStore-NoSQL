@@ -14,15 +14,21 @@
 
   Mở [cửa hàng](http://localhost:5173/) hoặc [trang quản trị](http://localhost:5173/admin). Màn hình đăng nhập cung cấp tài khoản demo cho từng vai trò. Dữ liệu và phiên demo lưu trong trình duyệt. Dùng `npm run build` để tạo `frontend/dist/`.
 
-- Backend dùng JDK 21, Maven Wrapper, Spring Boot 4.1.3, Spring Web MVC, Spring Data MongoDB, Validation, Lombok và DevTools. Chạy các lệnh sau trong một terminal ở thư mục gốc.
+- Backend dùng JDK 21, Maven Wrapper, Spring Boot 4.1.3, Spring Web MVC, Spring Data MongoDB và Spring Security OAuth2 Resource Server. Tạo khóa JWT ngẫu nhiên trong terminal PowerShell chạy Backend.
 
   ```powershell
+  $jwtBytes = New-Object byte[] 32
+  $jwtRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $jwtRng.GetBytes($jwtBytes) } finally { $jwtRng.Dispose() }
+  $env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+  $env:JWT_EXPIRATION_SECONDS = '3600'
+
   cd backend
   .\mvnw.cmd -DskipTests compile
   .\mvnw.cmd spring-boot:run
   ```
 
-  Backend lắng nghe tại cổng 8080. Các endpoint nghiệp vụ trong tài liệu đang ở trạng thái thiết kế.
+  Backend lắng nghe tại cổng 8080. Danh mục và sản phẩm công khai, xác thực, hồ sơ, quản lý khách hàng và API quản trị catalog đã có endpoint. [Hợp đồng REST API](docs/api-contract.md) · [Thiết kế bảo mật](docs/security-design.md)
 
 - MongoDB đã được chuẩn bị riêng. Mở Compass với `mongodb://localhost:27017` và chọn database `ShoeStore`. Xem [hướng dẫn database](database/README.md) để kiểm tra các collection.
 
@@ -30,10 +36,10 @@
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `backend/` | Ứng dụng Spring Boot và cấu trúc package cho giai đoạn kế tiếp |
+| `backend/` | Spring Boot, API catalog, xác thực JWT và các API quản trị đã phân quyền |
 | `frontend/` | Giao diện Guest, Customer và Admin cùng dữ liệu mô phỏng |
 | `database/` | Sáu tệp Extended JSON gốc và vị trí dành cho script MongoDB |
 | `docs/` | Yêu cầu, kiến trúc, thiết kế dữ liệu, hợp đồng API, ghi chú chuyển đổi và lộ trình |
-| `postman/` | Vị trí dành cho bộ kiểm thử API khi có endpoint |
+| `postman/` | Collection API và môi trường local, với nhóm ghi dành riêng cho database kiểm thử |
 
-Xem [yêu cầu nghiệp vụ](docs/requirements.md), [kiến trúc](docs/architecture.md), [hợp đồng API dự kiến](docs/api-contract.md) và [lộ trình](docs/development-roadmap.md).
+Xem [yêu cầu nghiệp vụ](docs/requirements.md), [kiến trúc](docs/architecture.md), [hợp đồng API](docs/api-contract.md) và [lộ trình](docs/development-roadmap.md).

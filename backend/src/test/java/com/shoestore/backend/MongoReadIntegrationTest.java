@@ -6,12 +6,16 @@ import com.shoestore.backend.document.Order;
 import com.shoestore.backend.document.Product;
 import com.shoestore.backend.document.Review;
 import com.shoestore.backend.document.User;
+import com.shoestore.backend.dto.request.InventorySearchRequest;
+import com.shoestore.backend.dto.request.InventorySearchRequest.Availability;
+import com.shoestore.backend.enums.CatalogStatus;
 import com.shoestore.backend.repository.CartRepository;
 import com.shoestore.backend.repository.CategoryRepository;
 import com.shoestore.backend.repository.OrderRepository;
 import com.shoestore.backend.repository.ProductRepository;
 import com.shoestore.backend.repository.ReviewRepository;
 import com.shoestore.backend.repository.UserRepository;
+import com.shoestore.backend.service.InventoryService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @EnabledIfSystemProperty(named = "shoestore.verifyMongo", matches = "true")
 class MongoReadIntegrationTest {
+
+	@DynamicPropertySource
+	static void security(DynamicPropertyRegistry properties) {
+		TestJwtSettings.configure(properties);
+	}
 
 	@Autowired
 	private MongoTemplate mongo;
@@ -48,6 +59,8 @@ class MongoReadIntegrationTest {
 	private OrderRepository orders;
 	@Autowired
 	private ReviewRepository reviews;
+	@Autowired
+	private InventoryService inventory;
 
 	@Test
 	void mapsAllDocumentsFromTheSeededDatabase() {
@@ -92,6 +105,26 @@ class MongoReadIntegrationTest {
 			}
 		}
 		assertTrue(rawDocuments.isEmpty(), () -> "Unmapped documents in " + collection);
+	}
+
+	@Test
+	void readsOutOfStockAndLowStockVariantsWithoutWriting() {
+		assertEquals("ShoeStore", mongo.getDb().getName());
+		var out = inventory.list(new InventorySearchRequest(null, null, null,
+				null, Availability.OUT_OF_STOCK, 1, 100));
+		assertTrue(out.totalElements() > 0);
+		assertTrue(out.content().stream().allMatch(row -> row.stock() == 0));
+
+		var low = inventory.list(new InventorySearchRequest(null, null, null,
+				CatalogStatus.ACTIVE, Availability.LOW_STOCK, 1, 100));
+		assertTrue(low.totalElements() > 0);
+		assertTrue(low.content().stream().allMatch(row -> row.stock() >= 1 && row.stock() <= 5
+				&& row.status() == CatalogStatus.ACTIVE));
+
+		var sample = low.content().getFirst();
+		var bySku = inventory.list(new InventorySearchRequest(sample.sku(), sample.categoryId(), sample.productId(),
+				null, null, 1, 10));
+		assertTrue(bySku.content().stream().anyMatch(row -> row.sku().equals(sample.sku())));
 	}
 
 	@Test

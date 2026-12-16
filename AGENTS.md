@@ -6,4 +6,4 @@
 - Guest là khách vãng lai. Tài khoản lưu hai vai trò `CUSTOMER` và `ADMIN`. Phạm vi gồm 10 module trong [yêu cầu](docs/requirements.md), dùng COD và một mức phí giao hàng 30.000 VNĐ.
 - Database chính thức `ShoeStore` trên cổng 27017. Dùng đúng `users`, `categories`, `products`, `carts`, `orders`, `reviews`. Giữ seed, ObjectId, tên và kiểu BSON theo [thiết kế database](docs/database-design.md).
 - Backend cổng 8080, frontend cổng 5173. Dùng DTO cho REST API, kiểm tra quyền ở backend và xử lý mật khẩu bằng BCrypt khi triển khai xác thực. Loại `passwordHash` khỏi mọi response gửi tới frontend.
-- Mốc hiện tại là chuẩn hóa cấu trúc và giao diện demo. Bắt đầu triển khai API, bảo mật và script MongoDB khi có yêu cầu cho giai đoạn tương ứng. Trước khi đưa tính năng vào báo cáo, kiểm tra qua đúng entry point và ghi rõ trạng thái mock hoặc tích hợp.
+- Backend có catalog công khai, JWT Bearer và API quản trị yêu cầu `ROLE_ADMIN`. Frontend đang dùng mock. Dùng database kiểm thử cô lập cho thao tác ghi và tạo index. Kiểm tra tính năng qua đúng entry point trước khi đưa kết quả vào báo cáo.

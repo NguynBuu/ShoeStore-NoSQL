@@ -22,10 +22,21 @@ Các service `authService`, `categoryService`, `productService`, `cartService`, 
 | Giỏ lưu tham chiếu và số lượng, đơn lưu snapshot cùng địa chỉ | DTO giỏ mở rộng bằng tên, ảnh, giá, tồn, lỗi từng dòng. Đơn dùng tên, ảnh và giá lịch sử. Khi chuyển sang API, xác định dòng giỏ bằng `productId` và `sku`. |
 | Demo gửi `idempotencyKey` trong payload và có thao tác nhận giá mới | Adapter checkout chuyển khóa sang header `Idempotency-Key`, thêm `productId` cho dòng dự kiến và xử lý 409 để tải lại giỏ, giá hoặc tồn kho. |
 | Demo phân trang từ 1 và một số kết quả kèm bộ đếm | DTO trả `content,page,size,totalElements,totalPages`. Chuyển page ở lớp API khi backend dùng chỉ số nội bộ từ 0. Các màn quản trị nhận thêm đếm trạng thái khi cần. |
-| 48 đường dẫn ở `products.images` là ảnh placeholder theo mẫu `/images/sp001-front.jpg`, khác các ảnh demo ở `/images/products/` | Chốt nguồn phục vụ ảnh, ánh xạ theo dữ liệu thực hoặc dùng ảnh dự phòng. Ảnh trên đơn hàng cũ vẫn được đọc từ snapshot. |
+| 48 đường dẫn ở `products.images` là ảnh placeholder theo mẫu `/images/sp001-front.jpg`, khác các ảnh demo ở `/images/products/` | DTO danh mục và sản phẩm đã áp dụng [bảng ánh xạ và ảnh dự phòng](image-mapping.md). Ảnh trên đơn hàng cũ sẽ đọc từ snapshot. |
 | Mock đọc đồng bộ phiên, có giỏ Guest và bộ nhớ giá trong localStorage | Gọi hồ sơ phiên qua API khi ứng dụng khởi động, giữ giỏ Guest ở trình duyệt nếu cần, hợp nhất qua API giỏ có xác thực. DTO loại `passwordHash` khỏi dữ liệu gửi cho UI. |
 
 Các URL, dạng request, response và lỗi dự kiến nằm trong [hợp đồng API](api-contract.md).
+
+## Điểm nối API sau giai đoạn 03
+
+- Cửa hàng có thể dùng `GET /categories`, `/products`, `/products/{id}`, `/products/{id}/related` và `/home`. Chi tiết giữ cấu trúc `{product,category,rating,sold}`. Màn hình cần định dạng các khóa thuộc tính seed như `material` và `heelHeight` khi hiển thị.
+- Chuyển mảng filter từ trạng thái UI thành query parameter lặp bằng `URLSearchParams.append`. `/products/filter-options` và `/products/facets` dùng chung response. Gửi kích thước trang cụ thể khi UI cần 9 sản phẩm. Khi server trả `totalPages: 0`, hiển thị trạng thái rỗng.
+- Adapter quản trị sẽ gửi `expectedStock` khi chỉnh tồn kho và tải lại dữ liệu khi gặp 409. Form sản phẩm gửi ảnh qua đường dẫn `/images/...` hoặc URL HTTP(S). Cơ chế tải ảnh từ máy trong demo cần tích hợp riêng. Số đếm tổng hợp của màn Admin là phần thiết kế cho endpoint tương lai.
+- UI hiện gọi mock services. Kết nối trình duyệt, quy tắc CORS và phiên quản trị thuộc giai đoạn tích hợp.
+
+## Điểm nối API sau giai đoạn 04
+
+Frontend hiện dùng mock authentication. Khi tích hợp, gửi `Authorization: Bearer <accessToken>` cho hồ sơ và các request quản trị. `POST /auth/login` trả token cùng `user`. `PUT /users/me` trả token thay thế trong response header. Đổi mật khẩu trả 204 và client chuyển người dùng về đăng nhập. Quy tắc mật khẩu mới của backend là tối thiểu 8 ký tự và tối đa 72 byte UTF-8. Màn Admin gửi `expectedStock` tới `/admin/products/{id}/variants/{sku}/stock` và tải lại dữ liệu khi nhận `STOCK_CHANGED`. [Hợp đồng API](api-contract.md) · [Thiết kế bảo mật](security-design.md)
 
 ## Kiểm tra sau chuyển đổi
 
