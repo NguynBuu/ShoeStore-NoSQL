@@ -74,5 +74,15 @@
         "partialFilterExpression": { "idempotencyKey": { "$type": "string" } }
       }
     ]
+  },
+  {
+    "createIndexes": "reviews",
+    "indexes": [
+      {
+        "key": { "userId": 1, "productId": 1, "orderId": 1 },
+        "name": "uq_reviews_user_product_order",
+        "unique": true
+      }
+    ]
   }
 ]

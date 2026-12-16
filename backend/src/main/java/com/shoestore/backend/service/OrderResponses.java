@@ -5,7 +5,9 @@ import com.shoestore.backend.dto.response.AdminOrderResponse;
 import com.shoestore.backend.dto.response.OrderDetailResponse;
 import com.shoestore.backend.dto.response.OrderItemResponse;
 import com.shoestore.backend.dto.response.OrderResponse;
+import com.shoestore.backend.dto.response.OrderReviewState;
 import com.shoestore.backend.dto.response.ShippingAddressResponse;
+import java.util.Map;
 
 final class OrderResponses {
 	private OrderResponses() {
@@ -24,7 +26,11 @@ final class OrderResponses {
 	}
 
 	static OrderDetailResponse detail(Order order) {
-		return new OrderDetailResponse(basic(order), order.getCompletedAt(), order.getCancelledAt(), order.getCancelReason());
+		return detail(order, null);
+	}
+
+	static OrderDetailResponse detail(Order order, Map<String, OrderReviewState> reviews) {
+		return new OrderDetailResponse(basic(order), order.getCompletedAt(), order.getCancelledAt(), order.getCancelReason(), reviews);
 	}
 
 	static AdminOrderResponse admin(Order order, AdminOrderResponse.Customer customer) {

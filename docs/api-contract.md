@@ -1,6 +1,6 @@
 # Hợp đồng REST API
 
-Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng, quản trị catalog, giỏ hàng, checkout và quản lý đơn đã triển khai. Các mục đánh giá và báo cáo mô tả hợp đồng dự kiến.
+Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng, quản trị catalog, giỏ hàng, checkout, quản lý đơn, đánh giá và Dashboard Admin đã triển khai.
 
 ## Health check
 
@@ -212,18 +212,44 @@ Các endpoint trả snapshot đã lưu trong đơn, gồm `_id,orderCode,items,s
 - Khi hủy, `reason` phải có nội dung và tối đa 500 ký tự. Yêu cầu hủy lại đơn đã CANCELLED trả `200` với lý do và mốc hủy ban đầu. Admin gửi chính trạng thái đang lưu cũng nhận `200` nếu yêu cầu hợp lệ.
 - Lỗi đầu vào trả `400 VALIDATION_ERROR`, chưa xác thực trả `401`, sai vai trò trả `403`. Đơn không tồn tại hoặc thuộc Customer khác trả `404 NOT_FOUND`.
 - Trạng thái đích không hợp lệ trả `409 INVALID_ORDER_TRANSITION`. Phiên bản đổi ngay trước lúc ghi ngoài transaction trả `409 ORDER_CHANGED`. Biến thể thiếu hoặc không thể hoàn tồn trả `409 ORDER_RESTOCK_UNAVAILABLE`.
-- Lệnh hủy mới trên Standalone trả `503 TRANSACTION_UNAVAILABLE`. `503 TRANSACTION_RETRY_REQUIRED` hoặc `ORDER_CANCEL_COMMIT_UNKNOWN` yêu cầu đọc lại đơn rồi gửi lại nếu còn cần. Thông tin đã đánh giá sẽ bổ sung ở giai đoạn 08. [Luồng quản lý đơn và hoàn tồn](order-lifecycle.md)
+- Lệnh hủy mới trên Standalone trả `503 TRANSACTION_UNAVAILABLE`. `503 TRANSACTION_RETRY_REQUIRED` hoặc `ORDER_CANCEL_COMMIT_UNKNOWN` yêu cầu đọc lại đơn rồi gửi lại nếu còn cần. Chi tiết đơn Customer trả thêm `reviews`, map theo productId với `reviewId,status,rating,canReview`. Các SKU cùng sản phẩm dùng chung một mục. [Luồng quản lý đơn và hoàn tồn](order-lifecycle.md)
 
-## Đánh giá và báo cáo
+## Đánh giá đã triển khai
 
-`Review` gồm ID, sản phẩm, đơn, điểm, bình luận, trạng thái và mốc thời gian theo quyền truy cập. DTO công khai kèm tên hiển thị của tác giả. `RatingSummary` gồm `average,count,distribution` của các đánh giá VISIBLE.
+`ReviewResponse` gồm `_id,productId,orderId,rating,comment,status,createdAt,updatedAt`. Trang công khai chỉ trả `_id,rating,comment,userName,isMine,createdAt,updatedAt` và điểm tổng hợp. `isMine` được tính từ JWT nếu có.
 
 | Method và endpoint | Quyền | Request | Response |
 | --- | --- | --- | --- |
-| GET `/products/{id}/reviews` | A | `rating,page,size` | Page Review VISIBLE và RatingSummary |
-| GET `/products/{id}/reviews/me` | C | ID sản phẩm | Đơn đủ điều kiện đánh giá và đánh giá hiện có của mình |
-| POST `/reviews` | C | `{productId,orderId,rating,comment}` | Review đã tạo |
-| PUT `/reviews/{id}`, DELETE `/reviews/{id}` | C | `{rating,comment}` khi sửa, chỉ tác giả | Review hoặc 204 khi xóa mềm |
-| GET `/admin/reviews` | M | `productId,rating,status,from,to,page,size` | Page Review và thống kê trạng thái |
-| PATCH `/admin/reviews/{id}/status` | M | `{status}` với VISIBLE hoặc HIDDEN | Review đã kiểm duyệt |
-| GET `/admin/dashboard` | M | `from,to` theo ngày, múi giờ Asia/Ho_Chi_Minh | Tổng quan, chuỗi doanh thu theo tháng dựa trên `completedAt`, sản phẩm bán chạy, đếm trạng thái, đơn gần đây, biến thể tồn thấp |
+| GET `/products/{id}/reviews` | A | `rating,page,size` | `200 {page,summary}`. Summary tính trên mọi đánh giá VISIBLE của sản phẩm |
+| GET `/products/{id}/reviews/me` | C | ID sản phẩm | `200 {hasPurchased,orders,eligible,mine}` |
+| POST `/reviews` | C | `{productId,orderId,rating,comment}` | `201 ReviewResponse`, trạng thái VISIBLE |
+| PUT `/reviews/{id}` | C | `{rating,comment}`, chỉ tác giả | `200 ReviewResponse`, giữ trạng thái kiểm duyệt |
+| DELETE `/reviews/{id}` | C | Chỉ tác giả | `204` khi xóa mềm hoặc gửi lại lệnh xóa |
+| GET `/admin/reviews` | M | `productId,rating,status,from,to,q,page,size` | `200 {page,summary,products}` |
+| PATCH `/admin/reviews/{id}/status` | M | `{status}` với VISIBLE hoặc HIDDEN | `200 ReviewResponse` |
+
+- `rating` ghi qua body là số nguyên JSON từ 1 đến 5. `comment` tối đa 500 ký tự trước khi cắt khoảng trắng và ít nhất 10 ký tự sau khi cắt.
+- `summary` công khai gồm `average,count,distribution` từ 1 đến 5 sao. Điểm làm tròn một chữ số như catalog. Bộ lọc `rating` chỉ thay đổi trang đánh giá. Sản phẩm hoặc danh mục ngừng bán trả `404` ở endpoint công khai.
+- `orders` gồm các đơn COMPLETED của Customer có sản phẩm này, kèm `reviewId,reviewStatus,canReview`. `eligible` là các đơn còn tạo được đánh giá. `mine` gồm review VISIBLE và HIDDEN của Customer. `hasPurchased` cho biết có đơn chứa sản phẩm ở bất kỳ trạng thái nào.
+- Admin nhận thêm `productName,productImage,customerName,orderCode` trong từng dòng danh sách. `summary` gồm `total,visible,hidden,deleted,average`, áp dụng sản phẩm, rating, ngày và `q` trước bộ lọc trạng thái. `average` chỉ tính VISIBLE. `q` tìm nội dung bình luận theo chuỗi con literal, tối đa 128 ký tự. `products` là danh sách lựa chọn sản phẩm có đánh giá. Ngày theo `Asia/Ho_Chi_Minh` với biên cuối bao gồm cả ngày như đơn hàng. Mặc định trang đầu, size 4 công khai hoặc 8 Admin, tối đa 100. Sắp xếp `createdAt` giảm dần rồi `_id` giảm dần.
+- Lỗi điều kiện mua hàng trả `409 REVIEW_NOT_ELIGIBLE`. Trùng khóa, kể cả khi review đã DELETED, trả `409 REVIEW_ALREADY_EXISTS`. Sửa hoặc kiểm duyệt review đã xóa trả `409 REVIEW_DELETED`. Xung đột khi cập nhật cùng phiên bản trả `409 REVIEW_CHANGED`. Thiếu unique index bắt buộc trả `503 REVIEW_INDEX_UNAVAILABLE` khi tạo mới. [Quản lý đánh giá](review-management.md)
+
+## Dashboard Admin đã triển khai
+
+| Method và endpoint | Quyền | Request | Response |
+| --- | --- | --- | --- |
+| GET `/admin/dashboard` | M | `from,to` theo ngày, múi giờ Asia/Ho_Chi_Minh | `200 DashboardResponse` |
+
+Tham số `from` và `to` phải đi cùng nhau theo `YYYY-MM-DD`, tối đa 366 ngày tính cả hai biên. Nếu bỏ cả hai, API dùng 365 ngày tính đến hôm nay theo giờ Việt Nam. Biên truy vấn là `[đầu ngày from, đầu ngày sau to)`. Sai định dạng, thiếu một biên, khoảng đảo hoặc quá dài trả `400 VALIDATION_ERROR`. Guest hoặc JWT không hợp lệ nhận `401`. Customer nhận `403`. Tổng vượt Int64 trả `409 DASHBOARD_TOTAL_OUT_OF_RANGE`.
+
+| Nhóm dữ liệu | Định nghĩa |
+| --- | --- |
+| `from,to` | Khoảng ngày hiệu lực |
+| `kpis` | `revenue,completedOrders,avgOrderValue` theo `completedAt` của đơn COMPLETED. `totalOrders` theo `createdAt` của mọi đơn. `newCustomers` theo `users.createdAt` của CUSTOMER. `totalProducts,activeProducts,totalCustomers` đếm hiện trạng |
+| `monthly` | Mỗi tháng có `key,label,revenue,orders`. Tháng trống có 0. Tổng cộng `totalAmount` snapshot, gồm phí giao |
+| `byStatus` | Năm dòng `status,count` theo `createdAt` trong kỳ và trạng thái đang lưu. Tổng bằng `kpis.totalOrders` |
+| `topProducts` | Tối đa 5 dòng `productId,name,image,quantity,revenue`. Cộng theo productId của đơn COMPLETED trong kỳ, dùng thành tiền dòng snapshot. Sắp theo lượng giảm dần, doanh thu giảm dần, productId tăng dần |
+| `recentOrders` | Tối đa 6 dòng `_id,orderCode,customerName,createdAt,totalAmount,status,itemCount`. Lọc theo ngày tạo. Sắp theo `createdAt,_id` giảm dần |
+| `lowStock,outOfStock` | Dòng `productId,productName,image,sku,size,color,stock` của biến thể đang bán trong sản phẩm và danh mục đang hoạt động. `lowStock` có 1–5, `outOfStock` có 0. Tồn hiện tại không lọc theo ngày |
+
+Tiền trả về theo VNĐ dưới dạng số nguyên JSON. Doanh thu là giá trị đơn COD hoàn thành theo snapshot và `avgOrderValue` làm tròn đến đồng. ID trả String và `recentOrders[].createdAt` trả ISO-8601. [Pipeline và kết quả thực nghiệm](dashboard-aggregation.md)

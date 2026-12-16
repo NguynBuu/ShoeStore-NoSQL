@@ -32,6 +32,8 @@
 
 - Checkout COD dùng `POST /api/orders` với JWT Customer và header `Idempotency-Key`. Chạy với replica set riêng trên `127.0.0.1:27018` và database kiểm thử có đủ index. URI mặc định tại cổng 27017 vẫn phục vụ chức năng hiện có. Checkout trên Standalone trả `503 TRANSACTION_UNAVAILABLE`. [Khởi động replica set trên Windows](docs/mongodb-replica-set.md) · [Luồng checkout](docs/checkout-transaction.md)
 - Customer có thể xem lịch sử, chi tiết và hủy đơn PENDING của mình. Admin có thể tìm kiếm, xem và chuyển trạng thái đơn trong luồng COD. Hủy đơn hoàn tồn trong MongoDB transaction và cần replica set. [API quản lý đơn](docs/api-contract.md#quản-lý-đơn-hàng-đã-triển-khai)
+- Khách có thể đọc đánh giá công khai. Customer có đơn COMPLETED có thể tạo, sửa hoặc xóa mềm đánh giá của mình. Admin có thể ẩn và khôi phục đánh giá. Tạo đánh giá cần unique index trên bộ khách, sản phẩm và đơn. [Quản lý đánh giá](docs/review-management.md)
+- Admin có thể đọc `GET /api/admin/dashboard` để xem doanh thu COD theo ngày hoàn thành, thống kê đơn theo ngày tạo, top bán chạy và cảnh báo tồn theo SKU. Dashboard mặc định dùng 365 ngày theo giờ Việt Nam và chạy cả trên MongoDB Standalone. [Dashboard và aggregation](docs/dashboard-aggregation.md)
 
 - MongoDB đã được chuẩn bị riêng. Mở Compass với `mongodb://localhost:27017` và chọn database `ShoeStore`. Xem [hướng dẫn database](database/README.md) để kiểm tra các collection.
 

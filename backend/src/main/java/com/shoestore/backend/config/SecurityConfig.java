@@ -46,7 +46,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health", "/api/categories", "/api/categories/{id}",
-								"/api/products", "/api/products/{id}", "/api/products/{id}/related",
+								"/api/products", "/api/products/{id}", "/api/products/{id}/related", "/api/products/{id}/reviews",
 								"/api/products/filter-options", "/api/products/facets", "/api/products/new-arrivals",
 								"/api/products/featured", "/api/products/best-sellers", "/api/home").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
@@ -56,6 +56,10 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/api/cart/items", "/api/orders", "/api/orders/me/{id}/cancel").hasRole("CUSTOMER")
 						.requestMatchers(HttpMethod.PUT, "/api/cart/items/{productId}/{sku}").hasRole("CUSTOMER")
 						.requestMatchers(HttpMethod.DELETE, "/api/cart/items/{productId}/{sku}").hasRole("CUSTOMER")
+						.requestMatchers(HttpMethod.GET, "/api/products/{id}/reviews/me").hasRole("CUSTOMER")
+						.requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")
+						.requestMatchers(HttpMethod.PUT, "/api/reviews/{id}").hasRole("CUSTOMER")
+						.requestMatchers(HttpMethod.DELETE, "/api/reviews/{id}").hasRole("CUSTOMER")
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.anyRequest().denyAll())
 				.oauth2ResourceServer(resource -> resource.authenticationEntryPoint(errors).accessDeniedHandler(errors)

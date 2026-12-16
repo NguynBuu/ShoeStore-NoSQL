@@ -43,14 +43,16 @@ public class OrderManagementService {
 	private final ProductRepository products;
 	private final MongoTemplate mongo;
 	private final Validator validator;
+	private final ReviewService reviews;
 	private final TransactionTemplate transactions;
 
 	OrderManagementService(OrderQueries orders, ProductRepository products, MongoTemplate mongo,
-			Validator validator, MongoTransactionManager manager) {
+			Validator validator, MongoTransactionManager manager, ReviewService reviews) {
 		this.orders = orders;
 		this.products = products;
 		this.mongo = mongo;
 		this.validator = validator;
+		this.reviews = reviews;
 		this.transactions = new TransactionTemplate(manager);
 	}
 
@@ -65,7 +67,8 @@ public class OrderManagementService {
 	}
 
 	public OrderDetailResponse customerOrder(ObjectId owner, String id) {
-		return OrderResponses.detail(requireForActor(CatalogRules.id(id, "id"), owner));
+		Order order = requireForActor(CatalogRules.id(id, "id"), owner);
+		return OrderResponses.detail(order, reviews.orderMetadata(order));
 	}
 
 	public AdminOrderResponse adminOrder(String id) {

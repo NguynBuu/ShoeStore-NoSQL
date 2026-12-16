@@ -19,6 +19,9 @@ const sources = [
     valid: row => row.userId?._bsontype === "ObjectId" &&
       typeof row.idempotencyKey === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.idempotencyKey),
     normalize: row => JSON.stringify([row.userId.toHexString(), row.idempotencyKey]) },
+  { name: "reviews", fields: { userId: 1, productId: 1, orderId: 1 }, values: row => [row],
+    valid: row => [row.userId, row.productId, row.orderId].every(id => id?._bsontype === "ObjectId"),
+    normalize: row => JSON.stringify([row.userId, row.productId, row.orderId].map(id => id.toHexString())) },
 ];
 
 const installed = db.getCollectionNames();

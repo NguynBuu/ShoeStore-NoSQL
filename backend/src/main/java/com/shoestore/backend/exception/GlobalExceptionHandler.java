@@ -53,6 +53,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getCode(), ex.getMessage());
 	}
 
+	@ExceptionHandler(ReviewIndexUnavailableException.class)
+	ResponseEntity<ErrorResponse> reviewIndexUnavailable(ReviewIndexUnavailableException ex) {
+		return error(HttpStatus.SERVICE_UNAVAILABLE, "REVIEW_INDEX_UNAVAILABLE", ex.getMessage());
+	}
+
 	@ExceptionHandler({DataAccessResourceFailureException.class, MongoSocketException.class, MongoTimeoutException.class})
 	ResponseEntity<ErrorResponse> databaseUnavailable() {
 		return error(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "Không thể kết nối MongoDB.");

@@ -297,7 +297,7 @@ public class ProductService {
 				.orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm."));
 	}
 
-	private Product requireVisibleProduct(String id) {
+	Product requireVisibleProduct(String id) {
 		Product product = requireProduct(id);
 		if (!Boolean.TRUE.equals(product.getStatus())) {
 			throw new ResourceNotFoundException("Sản phẩm không tồn tại hoặc đã ngừng bán.");

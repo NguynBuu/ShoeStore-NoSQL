@@ -148,4 +148,23 @@ Chuyển trạng thái đối chiếu `_id`, `status` và `updatedAt`. Giới h�
 
 Đối chiếu seed cho thấy 32 đơn có 92 dòng dùng đúng cặp productId–SKU, không có cặp trùng trong một đơn và mọi số lượng đều là Int32 dương. Có 9 dòng tham chiếu sản phẩm hoặc biến thể ngừng bán và 6 dòng có số lượng mua cao hơn tồn hiện tại. Seed cung cấp snapshot tồn hiện tại, không có nhật ký biến động để suy ra lần trừ tồn lịch sử. Các ca ghi đặt/hủy đơn dùng đơn mới trên database test riêng với tồn trước và sau đã biết.
 
-Unique index trên bộ `reviews(userId, productId, orderId)` thuộc giai đoạn đánh giá. Aggregation doanh thu lọc COMPLETED theo `completedAt`.
+Aggregation doanh thu lọc COMPLETED theo `completedAt`.
+
+## Unique index và aggregation của đánh giá
+
+`uq_reviews_user_product_order` là compound unique index không partial trên `{userId: 1, productId: 1, orderId: 1}`. Ba trường là BSON ObjectId. DELETED giữ nguyên bộ khóa. 36 đánh giá seed có đủ ba tham chiếu hợp lệ, không có bộ khóa trùng, gồm 32 VISIBLE, 2 HIDDEN và 2 DELETED. [Manifest index](../database/scripts/catalog-unique-indexes.json)
+
+Backend kiểm tra index trước khi tạo đánh giá. Môi trường thiếu index nhận `503 REVIEW_INDEX_UNAVAILABLE` khi tạo mới. Triển khai chính thức cần kiểm tra trùng theo bộ khóa, xem xét riêng nếu dữ liệu phát sinh trùng, rồi áp dụng lệnh tạo index trong một đợt triển khai được duyệt. Script trong repository chỉ cho phép tạo index trên database kiểm thử.
+
+`reviews` là nguồn điểm duy nhất. Catalog và API đánh giá công khai nhóm review VISIBLE theo sản phẩm và số sao. Đánh giá quản trị dùng `$avg`, `$sum` và join có projection cho trang đã phân trang. Sửa nội dung, xóa mềm và kiểm duyệt dùng `_id,userId,status,updatedAt` làm điều kiện ghi. [Kết quả thực nghiệm](review-management.md)
+
+## Aggregation và index đề xuất cho Dashboard
+
+Dashboard đọc doanh thu từ `orders.totalAmount` theo `completedAt` với `status: COMPLETED`. Bán chạy nhóm theo `items.productId`, cộng `items.quantity` và `items.totalPrice`. Đơn trong kỳ và đơn gần đây dùng `createdAt`. Tồn thấp lấy từ từng `products.variants` của danh mục đang hoạt động. Doanh thu và số lượng bán được tính khi đọc.
+
+| Index đề xuất trên `orders` | Mục đích |
+| --- | --- |
+| `ix_orders_dashboard_status_completed_at` với `{status:1,completedAt:1}` | Lọc bằng trạng thái và khoảng ngày hoàn thành trước các nhánh doanh thu và bán chạy |
+| `ix_orders_dashboard_created_at_id` với `{createdAt:-1,_id:-1}` | Lọc khoảng ngày tạo và phục vụ thứ tự gần đây ổn định |
+
+Đây là index truy vấn, tách khỏi manifest unique index nghiệp vụ. Chỉ kiểm tra trên database cô lập. [Manifest Dashboard](../database/scripts/dashboard-indexes.json) · [Pipeline và explain](dashboard-aggregation.md)

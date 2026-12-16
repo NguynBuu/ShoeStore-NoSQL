@@ -54,8 +54,20 @@ Frontend hiện dùng mock authentication. Khi tích hợp, gửi `Authorization
 ## Điểm nối API quản lý đơn
 
 - Hai màn danh sách dùng `{page,counts,total}`, với `page.content` và trang bắt đầu từ 1. Bộ đếm backend áp dụng từ khóa và ngày nhưng giữ đủ các tab trạng thái. Dùng `page.totalElements` cho danh sách đã chọn tab.
-- API chi tiết trả các trường đơn trực tiếp. Adapter Customer có thể bọc trong `{order}` theo nhu cầu OrderDetailPage và OrderSuccessPage. Admin nhận thêm `customer` có `fullName,email,phone`. Nếu dùng cột `customerName` của mock, ánh xạ từ `customer.fullName`. Metadata đánh giá và `pendingReviews` sẽ được bổ sung ở giai đoạn 08.
+- API chi tiết trả các trường đơn trực tiếp. Adapter Customer có thể bọc thành `{order,reviews}` theo nhu cầu OrderDetailPage. Admin nhận thêm `customer` có `fullName,email,phone`. Nếu dùng cột `customerName` của mock, ánh xạ từ `customer.fullName`. Chi tiết Customer có metadata đánh giá theo productId. Danh sách đơn chưa trả `pendingReviews`.
 - Hiển thị hành động theo quyền và trạng thái. Khi nhận `ORDER_CHANGED` hoặc `INVALID_ORDER_TRANSITION`, tải lại đơn và cập nhật các nút. Với `ORDER_CANCEL_COMMIT_UNKNOWN`, đọc trạng thái trước khi gửi lại. Hủy thành công không yêu cầu cập nhật giỏ. [Hợp đồng API](api-contract.md#quản-lý-đơn-hàng-đã-triển-khai)
+
+## Điểm nối API đánh giá
+
+- Danh sách công khai trả tên hiển thị, `isMine`, trang và rating summary. Khi chọn lọc số sao, sử dụng `page.totalElements` cho phân trang và giữ `summary` cho điểm toàn sản phẩm.
+- `GET /products/{id}/reviews/me` trả danh sách đơn và review của Customer. Có thể ghép `mine[].orderId` với `orders[].orderId` để hiển thị mã đơn. Dùng `canReview` trong chi tiết đơn để quyết định nút đánh giá cho mọi SKU cùng sản phẩm. Backend vẫn giữ khóa đánh giá của dòng DELETED. Khi tích hợp cần bỏ thao tác tạo lại sau xóa vốn có trong mock.
+- Trang Admin nhận tên, ảnh sản phẩm, tên tác giả và mã đơn. Phần hiển thị email trong dialog mock cần bỏ khi nối API đánh giá. Reload dữ liệu nếu nhận `REVIEW_CHANGED`. [API đánh giá](api-contract.md#đánh-giá-đã-triển-khai)
+
+## Điểm nối API Dashboard Admin
+
+- Adapter Dashboard gửi JWT Admin tới `GET /admin/dashboard`, với đủ cặp `from,to` ở chế độ khoảng ngày. Bỏ cả hai tham số để dùng mặc định 365 ngày theo giờ Việt Nam. Khi nối preset `Toàn thời gian` của mock, UI cần hiển thị khoảng ngày được hỗ trợ vì API giới hạn 366 ngày.
+- Các nhóm `kpis,monthly,byStatus,topProducts,recentOrders,lowStock,outOfStock` tương ứng các nhóm dữ liệu đang hiển thị. `monthly[].key` phân biệt tháng theo năm. `outOfStock[].stock` luôn bằng 0. Dùng `from,to` trong response để hiển thị kỳ thực tế, và dùng giới hạn Int64 của API khi lựa chọn cách đọc số tiền lớn ở frontend.
+- Dashboard lọc doanh thu và bán chạy theo `completedAt`. Biểu đồ trạng thái và đơn gần đây theo `createdAt`. Thẻ khách hàng, thẻ sản phẩm và cảnh báo tồn có thêm chỉ số hiện trạng. [Hợp đồng Dashboard](api-contract.md#dashboard-admin-đã-triển-khai)
 
 ## Kiểm tra sau chuyển đổi
 

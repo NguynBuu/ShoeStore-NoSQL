@@ -9,13 +9,9 @@ import com.shoestore.backend.dto.response.OrderDetailResponse;
 import com.shoestore.backend.dto.response.OrderPageResponse;
 import com.shoestore.backend.dto.response.PageResponse;
 import com.shoestore.backend.enums.OrderStatus;
-import com.shoestore.backend.exception.BadRequestException;
 import com.shoestore.backend.exception.ResourceNotFoundException;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.function.Function;
@@ -31,7 +27,6 @@ import org.springframework.stereotype.Component;
 @Component
 class OrderQueries {
 	private static final String ORDERS = "orders";
-	private static final ZoneId ORDER_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	private final MongoTemplate mongo;
 
 	OrderQueries(MongoTemplate mongo) {
@@ -78,7 +73,7 @@ class OrderQueries {
 		Document match = new Document();
 		if (!admin) match.append("userId", owner);
 		if (admin) {
-			Document dates = dates(search.from(), search.to());
+			Document dates = CatalogRules.dateRange(search.from(), search.to());
 			if (!dates.isEmpty()) match.append("createdAt", dates);
 		}
 		List<Document> base = new ArrayList<>();
@@ -126,19 +121,6 @@ class OrderQueries {
 				.append("pipeline", List.of(new Document("$project",
 						new Document("fullName", 1).append("email", 1).append("phone", 1))))));
 		stages.add(new Document("$set", new Document("customer", new Document("$first", "$customer"))));
-	}
-
-	private Document dates(LocalDate from, LocalDate to) {
-		if (from != null && (from.getYear() < 1 || from.getYear() > 9999)) {
-			throw new BadRequestException("from", "Ngày bắt đầu không hợp lệ.");
-		}
-		if (to != null && (to.getYear() < 1 || to.getYear() > 9999 || (from != null && to.isBefore(from)))) {
-			throw new BadRequestException("to", "Ngày kết thúc phải hợp lệ và từ ngày bắt đầu trở đi.");
-		}
-		Document range = new Document();
-		if (from != null) range.append("$gte", Date.from(from.atStartOfDay(ORDER_ZONE).toInstant()));
-		if (to != null) range.append("$lt", Date.from(to.plusDays(1).atStartOfDay(ORDER_ZONE).toInstant()));
-		return range;
 	}
 
 	private List<Document> aggregate(List<Document> pipeline) {

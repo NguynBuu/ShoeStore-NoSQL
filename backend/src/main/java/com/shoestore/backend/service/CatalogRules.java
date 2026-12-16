@@ -3,14 +3,19 @@ package com.shoestore.backend.service;
 import com.shoestore.backend.exception.BadRequestException;
 import jakarta.validation.Validator;
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 
 final class CatalogRules {
 	static final int LOW_STOCK_THRESHOLD = 5;
+	static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
 	private CatalogRules() {
 	}
@@ -72,5 +77,18 @@ final class CatalogRules {
 	static String search(String value) {
 		if (value != null && value.length() > 100) throw new BadRequestException("q", "Từ khóa tối đa 100 ký tự.");
 		return clean(value);
+	}
+
+	static Document dateRange(LocalDate from, LocalDate to) {
+		if (from != null && (from.getYear() < 1 || from.getYear() > 9999)) {
+			throw new BadRequestException("from", "Ngày bắt đầu không hợp lệ.");
+		}
+		if (to != null && (to.getYear() < 1 || to.getYear() > 9999 || (from != null && to.isBefore(from)))) {
+			throw new BadRequestException("to", "Ngày kết thúc phải hợp lệ và từ ngày bắt đầu trở đi.");
+		}
+		Document range = new Document();
+		if (from != null) range.append("$gte", Date.from(from.atStartOfDay(BUSINESS_ZONE).toInstant()));
+		if (to != null) range.append("$lt", Date.from(to.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant()));
+		return range;
 	}
 }
