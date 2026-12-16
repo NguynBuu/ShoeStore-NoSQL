@@ -22,6 +22,8 @@ public class Order {
 
 	private String orderCode;
 	private ObjectId userId;
+	private String idempotencyKey;
+	private String requestFingerprint;
 	private List<OrderItem> items;
 	private ShippingAddress shippingAddress;
 	private Long subtotal;

@@ -28,7 +28,9 @@
   .\mvnw.cmd spring-boot:run
   ```
 
-  Backend lắng nghe tại cổng 8080. Danh mục và sản phẩm công khai, xác thực, hồ sơ, quản lý khách hàng và API quản trị catalog đã có endpoint. [Hợp đồng REST API](docs/api-contract.md) · [Thiết kế bảo mật](docs/security-design.md)
+  Backend lắng nghe tại cổng 8080. Danh mục và sản phẩm công khai, xác thực, hồ sơ, quản lý khách hàng, API quản trị catalog và giỏ hàng Customer đã có endpoint. [Hợp đồng REST API](docs/api-contract.md) · [Thiết kế bảo mật](docs/security-design.md)
+
+- Checkout COD dùng `POST /api/orders` với JWT Customer và header `Idempotency-Key`. Chạy với replica set riêng trên `127.0.0.1:27018` và database kiểm thử có đủ index. URI mặc định tại cổng 27017 vẫn phục vụ chức năng hiện có. Checkout trên Standalone trả `503 TRANSACTION_UNAVAILABLE`. [Khởi động replica set trên Windows](docs/mongodb-replica-set.md) · [Luồng checkout](docs/checkout-transaction.md)
 
 - MongoDB đã được chuẩn bị riêng. Mở Compass với `mongodb://localhost:27017` và chọn database `ShoeStore`. Xem [hướng dẫn database](database/README.md) để kiểm tra các collection.
 

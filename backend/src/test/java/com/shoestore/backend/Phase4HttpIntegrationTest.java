@@ -6,8 +6,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,10 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 import javax.crypto.spec.SecretKeySpec;
-import org.bson.BsonArray;
-import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterAll;
@@ -48,8 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named = "shoestore.verifyWrites", matches = "true")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class Phase4HttpIntegrationTest {
-	private static final String TEST_DB = "ShoeStore_test_" + UUID.randomUUID().toString().replace("-", "");
-	private static final Path DATABASE = Path.of("..", "database");
+	private static final IsolatedMongoTestDatabase TEST_DATABASE = new IsolatedMongoTestDatabase();
 	private static final String ADMIN = "admin@example.com";
 	private static final String CUSTOMER = "khachhang01@example.com";
 	private static final String LOCKED = "khachhang12@example.com";
@@ -65,42 +59,21 @@ class Phase4HttpIntegrationTest {
 	@LocalServerPort private int port;
 
 	private String demoPassword;
-	private boolean ownsDatabase;
 
 	@DynamicPropertySource
 	static void isolatedMongoAndJwt(DynamicPropertyRegistry properties) {
-		TestJwtSettings.configure(properties);
-		properties.add("spring.mongodb.uri", () -> "mongodb://127.0.0.1:27017/" + TEST_DB);
-		properties.add("spring.data.mongodb.auto-index-creation", () -> false);
+		TEST_DATABASE.configure(properties);
 	}
 
 	@BeforeAll
 	void loadSeedAndIndexes() throws Exception {
-		requireIsolatedDatabase();
-		assertNull(mongo.getDb().listCollectionNames().first(), "Test database must start empty");
-		ownsDatabase = true;
-		for (String name : List.of("users", "categories", "products", "carts", "orders", "reviews")) {
-			BsonArray raw = BsonArray.parse(Files.readString(DATABASE.resolve("seed").resolve(name + ".json")));
-			mongo.getDb().getCollection(name, BsonDocument.class).insertMany(raw.stream().map(value -> value.asDocument()).toList());
-		}
-		BsonArray commands = BsonArray.parse(Files.readString(DATABASE.resolve("scripts/catalog-unique-indexes.json")));
-		for (var command : commands) {
-			requireIsolatedDatabase();
-			mongo.getDb().runCommand(command.asDocument());
-		}
-
-		String instructions = Files.readString(DATABASE.resolve("seed/HUONG_DAN.txt"));
-		var match = Pattern.compile("(?m)^Mật khẩu chung:\\s*(\\S+)").matcher(instructions);
-		assertTrue(match.find(), "Demo instructions must document a password");
-		demoPassword = match.group(1);
+		TEST_DATABASE.seed(mongo);
+		demoPassword = IsolatedMongoTestDatabase.demoPassword();
 	}
 
 	@AfterAll
 	void cleanUp() {
-		if (ownsDatabase) {
-			requireIsolatedDatabase();
-			mongo.getDb().drop();
-		}
+		TEST_DATABASE.drop(mongo);
 	}
 
 	@Test
@@ -137,6 +110,31 @@ class Phase4HttpIntegrationTest {
 		assertEquals(200, cors.statusCode());
 		assertEquals(ORIGIN, cors.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
 		assertTrue(cors.headers().firstValue("Access-Control-Allow-Credentials").isEmpty());
+	}
+
+	@Test
+	void standaloneKeepsReadsAvailableButRejectsCheckoutBeforeWrites() throws Exception {
+		var customer = login(CUSTOMER, demoPassword);
+		var id = new ObjectId(customer.document("user").getString("_id"));
+		var cartFilter = new Document("userId", id);
+		var cart = mongo.getCollection("carts").find(cartFilter).first();
+		assertNotNull(cart);
+		long orders = mongo.getCollection("orders").countDocuments();
+		request("GET", "/health", null, null, 200);
+		request("GET", "/cart", customer.token(), null, 200);
+		var address = new Document("recipientName", "Checkout Receiver").append("phone", PHONE)
+				.append("address", "12 Example Street").append("province", "Đà Nẵng");
+		var item = new Document("productId", "030000000000000000000001").append("sku", "SP001-M1-39")
+				.append("quantity", 1).append("unitPrice", 2_500_000);
+		var order = new Document("shippingAddress", address).append("expectedItems", List.of(item));
+		var raw = HttpRequest.newBuilder(uri("/orders")).header("Authorization", "Bearer " + customer.token())
+				.header("Content-Type", "application/json").header("Idempotency-Key", "standalone-refusal")
+				.POST(HttpRequest.BodyPublishers.ofString(order.toJson())).build();
+		var rejected = http.send(raw, HttpResponse.BodyHandlers.ofString());
+		assertEquals(503, rejected.statusCode());
+		assertEquals("TRANSACTION_UNAVAILABLE", Document.parse(rejected.body()).getString("code"));
+		assertEquals(cart, mongo.getCollection("carts").find(cartFilter).first());
+		assertEquals(orders, mongo.getCollection("orders").countDocuments());
 	}
 
 	@Test
@@ -314,7 +312,7 @@ class Phase4HttpIntegrationTest {
 
 	@Test
 	void publicCatalogRegression() throws Exception {
-		assertEquals(TEST_DB, request("GET", "/health", null, null, 200).body().getString("database"));
+		assertEquals(TEST_DATABASE.name(), request("GET", "/health", null, null, 200).body().getString("database"));
 		assertTrue(request("GET", "/categories", null, null, 200).raw().body().startsWith("["));
 		Document home = request("GET", "/home", null, null, 200).body();
 		assertTrue(home.getList("bestSellers", Document.class).stream().allMatch(row -> row.get("sold", Number.class).longValue() > 0));
@@ -359,8 +357,7 @@ class Phase4HttpIntegrationTest {
 	}
 
 	private void requireIsolatedDatabase() {
-		assertTrue(TEST_DB.matches("ShoeStore_test_[a-f0-9]{32}"));
-		assertEquals(TEST_DB, mongo.getDb().getName());
+		TEST_DATABASE.verify(mongo);
 	}
 
 	private List<String> seedEmails() {

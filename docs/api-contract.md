@@ -1,6 +1,6 @@
 # Hợp đồng REST API
 
-Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng và quản trị catalog đã triển khai. Các mục giỏ hàng, đơn hàng, đánh giá và báo cáo mô tả hợp đồng dự kiến.
+Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng, quản trị catalog và giỏ hàng đã triển khai. Các mục đơn hàng, đánh giá và báo cáo mô tả hợp đồng dự kiến.
 
 ## Health check
 
@@ -130,23 +130,82 @@ Nếu tồn kho đã đổi, HTTP 409 trả JSON sau.
 - Chạy Spring Boot ở cổng 8080 và kiểm tra 69 GET, gồm 23 request và assertion trong Postman Collection. Đối chiếu bộ lọc, rating và lượng bán với seed. Ca Converse Chuck Taylor size 41 và màu Kem loại sản phẩm vì size và màu nằm ở hai biến thể khác nhau. Biến thể hết hàng chỉ khớp khi bộ lọc còn hàng tắt. Biến thể ngừng bán bị loại khỏi bộ lọc.
 - Để chạy lại HTTP, khởi động backend bằng `.\mvnw.cmd spring-boot:run` trong `backend/`, sau đó import [collection](../postman/ShoeStore.postman_collection.json) và [môi trường local](../postman/ShoeStore.postman_environment.json).
 
-## Giỏ hàng và đơn COD
+## Giỏ hàng đã triển khai
 
-`CartView` gồm các dòng `productId,sku,quantity,name,image,size,color,price,stock,totalPrice,issue` và tổng tiền ước tính. Giỏ khách vãng lai có thể ở trình duyệt và hợp nhất khi đăng nhập bằng các thao tác giỏ Customer. `Order` gồm mã, trạng thái, phương thức COD, các dòng snapshot, địa chỉ nhận, tổng tiền và mốc thời gian theo cấu trúc orders. DTO Admin có thể kèm thông tin Customer.
+`CartView` có `items,subtotal,shippingFee,total,totalQuantity,hasIssues,canCheckout`. Mỗi dòng có `productId,sku,quantity,name,brand,image,size,color,price,stock,totalPrice,issue`. API chỉ dành cho `ROLE_CUSTOMER` và xác định chủ sở hữu từ JWT. Backend trả 401 khi JWT thiếu hoặc không hợp lệ và 403 khi Admin dùng JWT hợp lệ.
 
 | Method và endpoint | Quyền | Request | Response |
 | --- | --- | --- | --- |
-| GET `/cart` | C | — | CartView |
-| POST `/cart/items` | C | `{productId,sku,quantity}` | CartView, gộp cùng cặp productId và SKU |
-| PUT `/cart/items/{productId}/{sku}` | C | `{quantity}` | CartView |
-| DELETE `/cart/items/{productId}/{sku}` | C | ID và SKU | 204 |
-| POST `/orders` | C | Header `Idempotency-Key`, body `{shippingAddress,expectedItems:[{productId,sku,quantity,unitPrice}]}` | Order PENDING. Gửi lại cùng khóa và cùng request trả đơn đã tạo |
+| GET `/cart` | C | — | HTTP 200. Giỏ chưa tồn tại trả giỏ rỗng và không tạo document |
+| POST `/cart/items` | C | `{productId,sku,quantity}` | HTTP 200, CartView. Cộng số lượng nếu cùng cặp productId và SKU |
+| PUT `/cart/items/{productId}/{sku}` | C | `{quantity}` | HTTP 200, CartView. Quantity là số lượng mới |
+| DELETE `/cart/items/{productId}/{sku}` | C | ID và SKU | HTTP 204, kể cả khi dòng đã vắng |
+
+`productId` là chuỗi hex 24 ký tự. SKU tối đa 80 ký tự, chuẩn hóa khoảng trắng và chữ hoa như catalog. `quantity` là số nguyên JSON dương trong phạm vi Int32. Kiểu chuỗi, số thập phân và số vượt phạm vi trả 400. Giá, tồn kho, đặc điểm biến thể và chủ giỏ được lấy từ dữ liệu backend.
+
+```http
+POST /api/cart/items
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{"productId":"{{productId}}","sku":"{{sku}}","quantity":2}
+```
+
+Giỏ chứa một dòng hợp lệ giá 125.000 VNĐ với số lượng 2 có `subtotal: 250000`, `shippingFee: 30000`, `total: 280000`, `totalQuantity: 2`, `hasIssues: false` và `canCheckout: true`. Giỏ rỗng có các giá trị sau.
+
+```json
+{"items":[],"subtotal":0,"shippingFee":0,"total":0,"totalQuantity":0,"hasIssues":false,"canCheckout":false}
+```
+
+- Dòng hợp lệ có `issue: null`. Dòng lỗi có `issue: {type,message}` với các type `PRODUCT_NOT_FOUND`, `PRODUCT_INACTIVE`, `CATEGORY_INACTIVE`, `VARIANT_UNAVAILABLE`, `OUT_OF_STOCK`, `INSUFFICIENT_STOCK` và `AMOUNT_OVERFLOW`. Dòng được giữ để khách có thể giảm số lượng hoặc xóa.
+- `totalPrice = price × quantity`. `subtotal` chỉ cộng dòng hợp lệ. Có dòng hợp lệ thì phí giao là 30.000 VNĐ, còn lại bằng 0. `total` cộng phí giao với tạm tính. `totalQuantity` đếm mọi dòng. Tràn Int64 làm dòng có issue. `totalPrice` là `null` nếu riêng phép nhân vượt Int64.
+- Thêm hoặc tăng số lượng kiểm tra lại sản phẩm, danh mục, biến thể và tồn kho. Thiếu hàng trả 409 `INSUFFICIENT_STOCK`, gồm cả khi stock bằng 0. Thao tác giảm có thể giữ issue nếu dòng vẫn thiếu tồn kho hoặc đã ngừng bán. Xóa vẫn dùng được khi sản phẩm hoặc biến thể đã vắng.
+- POST với sản phẩm vắng và PUT với dòng vắng trả 404. Xung đột phiên bản giỏ khi cập nhật trả 409 `CART_CHANGED`. Client tải lại giỏ trước khi quyết định có thực hiện lại thao tác hay không.
+- Giá đọc từ `products.price` tại thời điểm trả giỏ. Frontend có thể giữ giá đã quan sát để hiển thị thay đổi. `canCheckout` phản ánh ảnh chụp dữ liệu hiện tại. Việc chốt giá và tồn kho thuộc luồng đặt hàng. [Thiết kế database](database-design.md)
+
+Đã chạy 64 request và assertion từ Postman qua backend thật bằng trình kiểm thử Node.js. Nhóm đọc và xác thực gồm 38 request. Nhóm cô lập gồm 26 request, có các thao tác thêm, gộp, sửa và xóa giỏ, sai số lượng và thiếu tồn kho. Guard gọi `/health` và đã bỏ qua request ghi khi đích là `ShoeStore`. [Postman collection](../postman/ShoeStore.postman_collection.json)
+
+## Checkout COD đã triển khai
+
+`POST /api/orders` chỉ dành cho Customer có JWT hợp lệ, với header `Idempotency-Key` gồm 1–128 ký tự ASCII theo mẫu `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`. Hai Customer có thể dùng cùng một khóa. Backend kiểm tra toàn bộ giỏ và giá hiện tại. Ví dụ body với một dòng đã xác nhận.
+
+```json
+{
+  "shippingAddress": {
+    "recipientName": "Nguyễn Văn An",
+    "phone": "0901234567",
+    "address": "12 Đường Mẫu",
+    "province": "Đà Nẵng"
+  },
+  "expectedItems": [
+    {"productId":"030000000000000000000001","sku":"SP001-M1-39","quantity":2,"unitPrice":2500000}
+  ]
+}
+```
+
+Lần tạo trả `201 Created`. Replay cùng khóa và nội dung chuẩn hóa trả `200 OK` với cùng `_id` và `orderCode`. Phản hồi gồm `_id,orderCode,items,shippingAddress,subtotal,shippingFee,totalAmount,paymentMethod,status,createdAt,updatedAt`. `items[]` giữ snapshot với `productId,sku,productName,image,size,color,unitPrice,quantity,totalPrice`. `paymentMethod` là COD và trạng thái ban đầu là PENDING. Ngày trả dạng ISO-8601. Tổng tiền của ví dụ là 5.030.000 VNĐ, gồm 30.000 VNĐ phí giao.
+
+| HTTP | Mã và điều kiện |
+| --- | --- |
+| 400 | `VALIDATION_ERROR` khi sai địa chỉ, ObjectId, SKU, khóa, kiểu số hoặc có dòng trùng |
+| 401 / 403 | `UNAUTHORIZED` khi phiên không hợp lệ. `FORBIDDEN` với Admin có JWT hợp lệ |
+| 409 | `CART_EMPTY`, `CART_CHANGED`, `PRICE_CHANGED`, `PRODUCT_NOT_FOUND`, `PRODUCT_UNAVAILABLE`, `CATEGORY_INACTIVE`, `VARIANT_UNAVAILABLE`, `INSUFFICIENT_STOCK`, `AMOUNT_OVERFLOW` hoặc `IDEMPOTENCY_CONFLICT` |
+| 503 | `TRANSACTION_UNAVAILABLE` khi đích chưa hỗ trợ checkout. `TRANSACTION_RETRY_REQUIRED` hoặc `CHECKOUT_COMMIT_UNKNOWN` khi cần retry cùng khóa và nội dung. `DATABASE_UNAVAILABLE` khi không kết nối được MongoDB |
+
+Tồn kho bằng 0 khi checkout cũng trả `INSUFFICIENT_STOCK`. Dữ liệu tổng tiền, chủ tài khoản, mã đơn và trạng thái do backend quyết định. Giá hoặc giỏ thay đổi yêu cầu khách xác nhận lại. [Điều kiện transaction và retry](checkout-transaction.md)
+
+## Quản lý đơn hàng dự kiến
+
+`Order` gồm mã, trạng thái, phương thức COD, các dòng snapshot, địa chỉ nhận, tổng tiền và mốc thời gian theo cấu trúc orders. DTO Admin có thể kèm thông tin Customer.
+
+| Method và endpoint | Quyền | Request | Response |
+| --- | --- | --- | --- |
 | GET `/orders/me`, `/orders/me/{id}` | C | `q,status,page,size` hoặc ID | Page Order và bộ đếm trạng thái, hoặc chi tiết đơn của chính mình kèm thông tin đánh giá |
 | POST `/orders/me/{id}/cancel` | C | `{reason}`, áp dụng cho đơn PENDING của mình | Order CANCELLED |
 | GET `/admin/orders`, `/admin/orders/{id}` | M | `q,status,from,to,page,size` hoặc ID | Page Order và bộ đếm, hoặc chi tiết Order |
 | PATCH `/admin/orders/{id}/status` | M | `{status,reason?}`, lý do bắt buộc khi hủy | Order sau chuyển trạng thái |
 
-Máy chủ kiểm tra giá hiện hành, tồn kho và phí giao trước khi tạo đơn. Phạm vi khóa gửi lặp gắn với Customer. Yêu cầu với cùng khóa nhưng nội dung khác trả 409. Bước ghi đơn, thay đổi giỏ và trừ/hoàn tồn cần nhất quán khi có yêu cầu đồng thời.
+Thao tác hủy đơn sẽ đối chiếu trạng thái và cập nhật đơn cùng tồn kho trong một transaction.
 
 ## Đánh giá và báo cáo
 

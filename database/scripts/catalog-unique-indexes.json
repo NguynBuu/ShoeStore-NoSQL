@@ -46,5 +46,33 @@
         }
       }
     ]
+  },
+  {
+    "createIndexes": "carts",
+    "indexes": [
+      {
+        "key": {
+          "userId": 1
+        },
+        "name": "uq_carts_user_id",
+        "unique": true
+      }
+    ]
+  },
+  {
+    "createIndexes": "orders",
+    "indexes": [
+      {
+        "key": { "orderCode": 1 },
+        "name": "uq_orders_order_code",
+        "unique": true
+      },
+      {
+        "key": { "userId": 1, "idempotencyKey": 1 },
+        "name": "uq_orders_user_idempotency_key",
+        "unique": true,
+        "partialFilterExpression": { "idempotencyKey": { "$type": "string" } }
+      }
+    ]
   }
 ]

@@ -38,6 +38,19 @@ Các URL, dạng request, response và lỗi dự kiến nằm trong [hợp đ�
 
 Frontend hiện dùng mock authentication. Khi tích hợp, gửi `Authorization: Bearer <accessToken>` cho hồ sơ và các request quản trị. `POST /auth/login` trả token cùng `user`. `PUT /users/me` trả token thay thế trong response header. Đổi mật khẩu trả 204 và client chuyển người dùng về đăng nhập. Quy tắc mật khẩu mới của backend là tối thiểu 8 ký tự và tối đa 72 byte UTF-8. Màn Admin gửi `expectedStock` tới `/admin/products/{id}/variants/{sku}/stock` và tải lại dữ liệu khi nhận `STOCK_CHANGED`. [Hợp đồng API](api-contract.md) · [Thiết kế bảo mật](security-design.md)
 
+## Điểm nối API giỏ hàng
+
+- Giỏ Guest vẫn ở trình duyệt. Khi chuyển sang API, định danh dòng bằng `(productId, sku)` cho nút sửa và xóa. GET, POST và PUT trả `CartView`. DELETE trả 204, UI có thể đọc lại giỏ để cập nhật tổng tiền và badge.
+- Ánh xạ `items[].totalPrice` sang `lineTotal` của mock. `total`, `subtotal`, `shippingFee`, `totalQuantity` và `hasIssues` dùng cùng ý nghĩa. Sử dụng `canCheckout` để khóa nút khi giỏ rỗng hoặc có issue. `stock` là tồn kho hiện tại khi biến thể còn tồn tại. Trạng thái có thể mua được xác định bởi `issue`, kể cả khi tồn kho dương.
+- Backend trả giá hiện tại và giữ cả dòng không còn khả dụng. `previousPrice` và thao tác xác nhận thay đổi giá thuộc bộ nhớ UI. Dùng phiên bản giá khách đã xác nhận để gửi `expectedItems` khi triển khai checkout.
+- Khi tích hợp hợp nhất giỏ Guest, gửi lần lượt từng dòng với JWT Customer, chỉ bỏ dòng Guest đã được xác nhận và giữ lại dòng lỗi để khách điều chỉnh. Sau lỗi mạng có kết quả không rõ, đọc lại giỏ trước khi gửi tiếp. POST là thao tác cộng và việc gửi lại tự động có thể cộng lần hai.
+
+## Điểm nối API checkout COD
+
+- Khi khách xác nhận, lấy toàn bộ `productId`, `sku`, `quantity` và `unitPrice` họ đã thấy. Tạo một `Idempotency-Key` cho lần xác nhận đó, gửi qua header và khóa nút trong lúc xử lý. Khi retry do mạng hoặc `CHECKOUT_COMMIT_UNKNOWN`, giữ nguyên khóa và nội dung đã gửi. Dùng khóa mới khi khách xác nhận một bộ dòng, giá hoặc địa chỉ đã chỉnh sửa.
+- Phân biệt `CART_CHANGED`, `PRICE_CHANGED` và `INSUFFICIENT_STOCK` để tải lại giỏ và hiện thông báo phù hợp. Chuyển đến OrderSuccess từ `_id` trả về trong cả `201` và `200` replay. Màn thành công có thể dùng snapshot trả về trực tiếp. API đọc lại đơn khi tải mới trang thuộc giai đoạn quản lý đơn.
+- Backend dùng `totalAmount` cho tổng đơn và trả COD, PENDING cùng địa chỉ và snapshot sản phẩm. Mock frontend tiếp tục phục vụ luồng demo hiện tại. [API checkout](api-contract.md#checkout-cod-đã-triển-khai)
+
 ## Kiểm tra sau chuyển đổi
 
 `npm ci` và `npm run build` thành công trên Node.js 24.15.0 và npm 11.12.1. Kiểm tra Chrome headless tại cổng 5173 đã mở danh mục và sản phẩm, tải ảnh, đăng nhập demo, kiểm tra quyền truy cập, mở giỏ, checkout, hồ sơ, lịch sử đơn hàng và các màn quản trị chính. Khi truy cập trực tiếp một số route Admin có lazy loading, React Router cảnh báo thiếu `HydrateFallback` trong console, sau đó vẫn hiển thị màn hình.

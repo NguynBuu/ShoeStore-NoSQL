@@ -48,6 +48,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return error(HttpStatus.CONFLICT, "DUPLICATE_VALUE", "Dữ liệu đã tồn tại.");
 	}
 
+	@ExceptionHandler(CheckoutUnavailableException.class)
+	ResponseEntity<ErrorResponse> checkoutUnavailable(CheckoutUnavailableException ex) {
+		return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getCode(), ex.getMessage());
+	}
+
 	@ExceptionHandler({DataAccessResourceFailureException.class, MongoSocketException.class, MongoTimeoutException.class})
 	ResponseEntity<ErrorResponse> databaseUnavailable() {
 		return error(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "Không thể kết nối MongoDB.");

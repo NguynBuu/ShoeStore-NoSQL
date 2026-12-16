@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "ShoeStore API · Giai đoạn 04",
+    "name": "ShoeStore API · Giai đoạn 05",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Các nhóm đầu chỉ đọc dữ liệu hoặc xác thực. Nhóm Ghi chỉ chạy trên backend kiểm thử được xác nhận bởi health check."
   },
@@ -1588,6 +1588,136 @@
       ]
     },
     {
+      "name": "Cart",
+      "description": "Đọc giỏ Customer và kiểm tra phân quyền.",
+      "item": [
+        {
+          "name": "Get Cart",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cart"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                  "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                  "    const valid = body.items.filter(row => row.issue === null);",
+                  "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                  "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                  "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                  "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                  "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                  "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Token",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cart"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                  "    if (!(body.code === 'UNAUTHORIZED')) throw new Error('Kết quả không đúng kỳ vọng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Forbidden",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cart"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                  "    if (!(body.code === 'FORBIDDEN')) throw new Error('Kết quả không đúng kỳ vọng.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Ghi · Chỉ database kiểm thử",
       "description": "Chỉ chạy sau khi chuẩn bị một backend riêng kết nối ShoeStore_test. Mọi request trong thư mục xác nhận database qua /health trước khi gửi.",
       "item": [
@@ -2563,6 +2693,7 @@
                       "pm.request.body.update(JSON.stringify(template));",
                       "const payload = JSON.parse(pm.request.body.raw);",
                       "payload.variants[0].sku = pm.variables.get('skuForCreate');",
+                      "payload.variants.push({ ...payload.variants[0], sku: payload.variants[0].sku + '-ALT', size: 40 });",
                       "pm.request.body.update(JSON.stringify(payload));"
                     ]
                   }
@@ -2580,7 +2711,8 @@
                       "pm.test('Cấu trúc phản hồi', () => {",
                       "    if (!(body.status === 'ACTIVE' && body.variants[0].stock === 4)) throw new Error('Phản hồi không đúng hợp đồng.');",
                       "});",
-                      "if (body._id) { pm.environment.set('testProductId', body._id); pm.environment.set('testSku', body.variants[0].sku); }"
+                      "if (body._id) { pm.environment.set('testProductId', body._id); pm.environment.set('testSku', body.variants[0].sku); }",
+                      "if (body.variants?.length > 1) pm.environment.set('cartOtherSku', body.variants[1].sku);"
                     ]
                   }
                 }
@@ -2914,6 +3046,2445 @@
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "Cart",
+          "description": "Chạy sau các mục Authentication và Admin Products. Dùng hai biến thể do fixture Postman tạo trên database kiểm thử.",
+          "item": [
+            {
+              "name": "Đăng nhập Customer cho giỏ kiểm thử",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{testBaseUrl}}/auth/login",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const payload = {\"email\":\"{{customerEmail}}\",\"password\":\"{{customerPassword}}\"};",
+                      "for (const [key, value] of Object.entries(payload)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) payload[key] = pm.variables.get(value.slice(2, -2));",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(body.tokenType === 'Bearer' && body.user.role === 'CUSTOMER')) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});",
+                      "if (body.accessToken && body.user.role === 'CUSTOMER') pm.environment.set('cartTestToken', body.accessToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add Cart Item",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"{{testProductId}}\",\n  \"sku\": \"{{testSku}}\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const payload = {\"productId\":\"{{testProductId}}\",\"sku\":\"{{testSku}}\",\"quantity\":2};",
+                      "for (const [key, value] of Object.entries(payload)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) payload[key] = pm.variables.get(value.slice(2, -2));",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                      "    const valid = body.items.filter(row => row.issue === null);",
+                      "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                      "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                      "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                      "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                      "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                      "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                      "    }",
+                      "    if (!(body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"testSku\") && row.quantity === 2))) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add Existing Variant",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"{{testProductId}}\",\n  \"sku\": \"{{testSku}}\",\n  \"quantity\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const payload = {\"productId\":\"{{testProductId}}\",\"sku\":\"{{testSku}}\",\"quantity\":3};",
+                      "for (const [key, value] of Object.entries(payload)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) payload[key] = pm.variables.get(value.slice(2, -2));",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                      "    const valid = body.items.filter(row => row.issue === null);",
+                      "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                      "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                      "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                      "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                      "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                      "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                      "    }",
+                      "    if (!(body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"testSku\") && row.quantity === 5))) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add Different Variant",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"{{testProductId}}\",\n  \"sku\": \"{{cartOtherSku}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const payload = {\"productId\":\"{{testProductId}}\",\"sku\":\"{{cartOtherSku}}\",\"quantity\":1};",
+                      "for (const [key, value] of Object.entries(payload)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) payload[key] = pm.variables.get(value.slice(2, -2));",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                      "    const valid = body.items.filter(row => row.issue === null);",
+                      "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                      "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                      "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                      "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                      "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                      "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                      "    }",
+                      "    if (!(body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"testSku\") && row.quantity === 5) && body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"cartOtherSku\") && row.quantity === 1))) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Quantity",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items/{{testProductId}}/{{testSku}}",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items",
+                    "{{testProductId}}",
+                    "{{testSku}}"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                      "    const valid = body.items.filter(row => row.issue === null);",
+                      "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                      "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                      "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                      "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                      "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                      "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                      "    }",
+                      "    if (!(body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"testSku\") && row.quantity === 2))) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Insufficient Stock",
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"{{testProductId}}\",\n  \"sku\": \"{{testSku}}\",\n  \"quantity\": 80\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "const payload = {\"productId\":\"{{testProductId}}\",\"sku\":\"{{testSku}}\",\"quantity\":80};",
+                      "for (const [key, value] of Object.entries(payload)) {",
+                      "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) payload[key] = pm.variables.get(value.slice(2, -2));",
+                      "}",
+                      "pm.request.body.update(JSON.stringify(payload));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(body.code === 'INSUFFICIENT_STOCK')) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Quantity",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items/{{testProductId}}/{{testSku}}",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items",
+                    "{{testProductId}}",
+                    "{{testSku}}"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 1.5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(body.code === 'VALIDATION_ERROR')) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Remove Cart Item",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items/{{testProductId}}/{{testSku}}",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items",
+                    "{{testProductId}}",
+                    "{{testSku}}"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Cart sau khi xóa một biến thể",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Cấu trúc và quy tắc phản hồi', () => {",
+                      "    if (!(Array.isArray(body.items) && Number.isInteger(body.totalQuantity) && Number.isInteger(body.subtotal) && Number.isInteger(body.shippingFee) && Number.isInteger(body.total) && typeof body.hasIssues === 'boolean' && typeof body.canCheckout === 'boolean')) throw new Error('Giỏ không đúng hợp đồng.');",
+                      "    const valid = body.items.filter(row => row.issue === null);",
+                      "    const subtotal = valid.reduce((sum, row) => sum + row.totalPrice, 0);",
+                      "    const quantity = body.items.reduce((sum, row) => sum + row.quantity, 0);",
+                      "    if (body.subtotal !== subtotal || body.shippingFee !== (valid.length ? 30000 : 0) ||",
+                      "        body.total !== subtotal + body.shippingFee || body.totalQuantity !== quantity ||",
+                      "        body.hasIssues !== (valid.length !== body.items.length) || body.canCheckout !== (valid.length > 0 && !body.hasIssues)) {",
+                      "        throw new Error('Tổng giỏ hàng không khớp với các dòng.');",
+                      "    }",
+                      "    if (!(body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get(\"cartOtherSku\") && row.quantity === 1) && !body.items.some(row => row.productId === pm.environment.get('testProductId') && row.sku === pm.environment.get('testSku')))) throw new Error('Kết quả không đúng kỳ vọng.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Remove Different Variant",
+              "request": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{testBaseUrl}}/cart/items/{{testProductId}}/{{cartOtherSku}}",
+                  "host": [
+                    "{{testBaseUrl}}"
+                  ],
+                  "path": [
+                    "cart",
+                    "items",
+                    "{{testProductId}}",
+                    "{{cartOtherSku}}"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cartTestToken}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const endpoint = pm.environment.get('testBaseUrl');",
+                      "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '')) {",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "try {",
+                      "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                      "    const state = health.json();",
+                      "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                      "        pm.execution.skipRequest();",
+                      "    }",
+                      "} catch (error) {",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Checkout · Chỉ Replica Set kiểm thử",
+      "description": "Chạy theo thứ tự với checkoutBaseUrl riêng. Guard /health chỉ chấp nhận database kiểm thử. Biến adminEmail và adminPassword dùng tài khoản seed thử nghiệm.",
+      "item": [
+        {
+          "name": "Đăng nhập Admin kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/auth/login",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.user.role === 'ADMIN' && !!body.accessToken)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('checkoutAdminToken', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo Customer kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/auth/register",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Khách checkout Postman\",\n  \"email\": \"{{checkoutEmail}}\",\n  \"phone\": \"0901234567\",\n  \"password\": \"{{checkoutPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const fixture = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.environment.set('checkoutEmail', 'checkout-' + fixture + '@example.test');",
+                  "pm.environment.set('checkoutPassword', 'Test-' + fixture);",
+                  "pm.environment.set('checkoutCategoryName', 'Checkout ' + fixture);",
+                  "pm.environment.set('checkoutSku', 'CHK-' + fixture.toUpperCase());",
+                  "pm.environment.set('checkoutKey', 'order-' + fixture);",
+                  "const payload = {\"fullName\":\"Khách checkout Postman\",\"email\":\"{{checkoutEmail}}\",\"phone\":\"0901234567\",\"password\":\"{{checkoutPassword}}\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.role === 'CUSTOMER' && !!body._id)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập Customer kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/auth/login",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{checkoutEmail}}\",\n  \"password\": \"{{checkoutPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"email\":\"{{checkoutEmail}}\",\"password\":\"{{checkoutPassword}}\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.user.role === 'CUSTOMER' && !!body.accessToken)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('checkoutCustomerToken', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo danh mục kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/categories",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "categories"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{checkoutCategoryName}}\",\n  \"description\": \"Fixture checkout Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"name\":\"{{checkoutCategoryName}}\",\"description\":\"Fixture checkout Postman\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(!!body._id)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('checkoutCategoryId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo sản phẩm kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/products",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Giày Checkout Postman\",\n  \"brand\": \"Postman\",\n  \"categoryId\": \"{{checkoutCategoryId}}\",\n  \"gender\": \"UNISEX\",\n  \"price\": 125000,\n  \"status\": \"ACTIVE\",\n  \"variants\": [\n    {\n      \"sku\": \"{{checkoutSku}}\",\n      \"size\": 39,\n      \"color\": \"Trắng\",\n      \"stock\": 4,\n      \"status\": \"ACTIVE\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"name\":\"Giày Checkout Postman\",\"brand\":\"Postman\",\"categoryId\":\"{{checkoutCategoryId}}\",\"gender\":\"UNISEX\",\"price\":125000,\"status\":\"ACTIVE\",\"variants\":[{\"sku\":\"{{checkoutSku}}\",\"size\":39,\"color\":\"Trắng\",\"stock\":4,\"status\":\"ACTIVE\"}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(!!body._id && body.variants[0].stock === 4 && body.price === 125000)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('checkoutProductId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest Unauthorized",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"UNAUTHORIZED\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Forbidden",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"FORBIDDEN\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty Cart",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"CART_EMPTY\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Idempotency-Key",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"VALIDATION_ERROR\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Shipping Address",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"x\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"x\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"VALIDATION_ERROR\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm sản phẩm vào giỏ kiểm thử checkout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/cart/items",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "cart",
+                "items"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{checkoutProductId}}\",\n  \"sku\": \"{{checkoutSku}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.totalQuantity === 2 && body.total === 280000)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cart Changed",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 1,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":1,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"CART_CHANGED\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Price Changed",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 120000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":120000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"PRICE_CHANGED\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giảm tồn kho dưới số lượng trong giỏ",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/products/{{checkoutProductId}}/variants/{{checkoutSku}}/stock",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products",
+                "{{checkoutProductId}}",
+                "variants",
+                "{{checkoutSku}}",
+                "stock"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedStock\": 4,\n  \"stock\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"expectedStock\":4,\"stock\":1};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.stock === 1)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insufficient Stock",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"INSUFFICIENT_STOCK\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khôi phục tồn kho để đặt hàng",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/products/{{checkoutProductId}}/variants/{{checkoutSku}}/stock",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products",
+                "{{checkoutProductId}}",
+                "variants",
+                "{{checkoutSku}}",
+                "stock"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedStock\": 1,\n  \"stock\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"expectedStock\":1,\"stock\":4};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.stock === 4)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout Success",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(typeof body._id === 'string' && /^ORD[A-F0-9]{24}$/.test(body.orderCode) && body.status === 'PENDING' && body.paymentMethod === 'COD' && body.items.length === 1 && body.items[0].quantity === 2 && body.items[0].unitPrice === 125000 && body.items[0].totalPrice === 250000 && body.subtotal === 250000 && body.shippingFee === 30000 && body.totalAmount === 280000 && !('idempotencyKey' in body) && !('requestFingerprint' in body))) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('checkoutOrderId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay Same Request",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(typeof body._id === 'string' && /^ORD[A-F0-9]{24}$/.test(body.orderCode) && body.status === 'PENDING' && body.paymentMethod === 'COD' && body.items.length === 1 && body.items[0].quantity === 2 && body.items[0].unitPrice === 125000 && body.items[0].totalPrice === 250000 && body.subtotal === 250000 && body.shippingFee === 30000 && body.totalAmount === 280000 && !('idempotencyKey' in body) && !('requestFingerprint' in body) && body._id === pm.environment.get('checkoutOrderId'))) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Idempotency Conflict",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Khách Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\",\n    \"note\": \"Đổi ghi chú\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Khách Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\",\"note\":\"Đổi ghi chú\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":2,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"IDEMPOTENCY_CONFLICT\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giỏ rỗng sau checkout",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/cart",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "cart"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.items.length === 0 && body.total === 0 && body.canCheckout === false)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
             }
           ]
         }

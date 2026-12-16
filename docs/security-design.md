@@ -9,6 +9,7 @@ Spring Security OAuth2 Resource Server xác minh chữ ký HS256 bằng Nimbus. 
 | GET health và catalog công khai | Có | Có | Có |
 | POST đăng ký và đăng nhập | Có | Có | Có |
 | GET hoặc PUT hồ sơ và PUT mật khẩu của chính mình | 401 | Có | Có |
+| GET giỏ, POST/PUT/DELETE dòng giỏ | 401 | Chỉ giỏ của mình | 403 |
 | `/api/admin/**` | 401 | 403 | Có theo nghiệp vụ |
 | Đường dẫn còn lại | Từ chối mặc định | Từ chối mặc định | Từ chối mặc định ngoài nhóm Admin |
 
@@ -25,7 +26,7 @@ Spring Security trả lỗi JSON cùng dạng `{code,message,fieldErrors?}` vớ
 
 Chạy PowerShell theo hướng dẫn trong [README](../README.md). `JWT_SECRET` có dạng Base64 từ ít nhất 32 byte ngẫu nhiên. Thiếu khóa, khóa sai định dạng hoặc quá ngắn làm backend từ chối khởi động. `JWT_EXPIRATION_SECONDS` mặc định 3600 và hỗ trợ 1–86400. Lưu khóa ngoài source. Thay khóa làm các token ký bằng khóa cũ mất hiệu lực.
 
-API stateless đọc Bearer token từ header `Authorization`. CSRF được tắt trong cấu hình hiện tại vì trình duyệt không tự đính kèm token như cookie. CORS chỉ cho `http://localhost:5173`, hỗ trợ GET, POST, PUT, PATCH và OPTIONS, cho phép `Authorization`, `Content-Type`, `Accept` và expose header `Authorization` cho token thay thế. CORS dùng `allowCredentials=false`.
+API stateless đọc Bearer token từ header `Authorization`. CSRF được tắt trong cấu hình hiện tại vì trình duyệt không tự đính kèm token như cookie. CORS chỉ cho `http://localhost:5173`, hỗ trợ GET, POST, PUT, PATCH, DELETE và OPTIONS, cho phép `Authorization`, `Content-Type`, `Accept` và expose header `Authorization` cho token thay thế. CORS dùng `allowCredentials=false`.
 
 ## Kiểm thử và giới hạn
 
