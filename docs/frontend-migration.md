@@ -22,7 +22,7 @@ Các service `authService`, `categoryService`, `productService`, `cartService`, 
 | Giỏ lưu tham chiếu và số lượng, đơn lưu snapshot cùng địa chỉ | DTO giỏ mở rộng bằng tên, ảnh, giá, tồn, lỗi từng dòng. Đơn dùng tên, ảnh và giá lịch sử. Khi chuyển sang API, xác định dòng giỏ bằng `productId` và `sku`. |
 | Demo gửi `idempotencyKey` trong payload và có thao tác nhận giá mới | Adapter checkout chuyển khóa sang header `Idempotency-Key`, thêm `productId` cho dòng dự kiến và xử lý 409 để tải lại giỏ, giá hoặc tồn kho. |
 | Demo phân trang từ 1 và một số kết quả kèm bộ đếm | DTO trả `content,page,size,totalElements,totalPages`. Chuyển page ở lớp API khi backend dùng chỉ số nội bộ từ 0. Các màn quản trị nhận thêm đếm trạng thái khi cần. |
-| 48 đường dẫn ở `products.images` là ảnh placeholder theo mẫu `/images/sp001-front.jpg`, khác các ảnh demo ở `/images/products/` | DTO danh mục và sản phẩm đã áp dụng [bảng ánh xạ và ảnh dự phòng](image-mapping.md). Ảnh trên đơn hàng cũ sẽ đọc từ snapshot. |
+| 48 đường dẫn gốc ở `products.images` dùng mẫu `/images/sp001-front.jpg` | `ShoeStore_demo` dùng ảnh đại diện tĩnh đã xác minh hoặc mảng rỗng để API công khai trả placeholder. Ảnh trên đơn hàng cũ vẫn lấy từ snapshot. [Bảng ánh xạ](image-mapping.md) |
 | Mock đọc đồng bộ phiên, có giỏ Guest và bộ nhớ giá trong localStorage | Gọi hồ sơ phiên qua API khi ứng dụng khởi động, giữ giỏ Guest ở trình duyệt nếu cần, hợp nhất qua API giỏ có xác thực. DTO loại `passwordHash` khỏi dữ liệu gửi cho UI. |
 
 Các URL, dạng request, response và lỗi dự kiến nằm trong [hợp đồng API](api-contract.md).
@@ -68,6 +68,12 @@ Frontend hiện dùng mock authentication. Khi tích hợp, gửi `Authorization
 - Adapter Dashboard gửi JWT Admin tới `GET /admin/dashboard`, với đủ cặp `from,to` ở chế độ khoảng ngày. Bỏ cả hai tham số để dùng mặc định 365 ngày theo giờ Việt Nam. Khi nối preset `Toàn thời gian` của mock, UI cần hiển thị khoảng ngày được hỗ trợ vì API giới hạn 366 ngày.
 - Các nhóm `kpis,monthly,byStatus,topProducts,recentOrders,lowStock,outOfStock` tương ứng các nhóm dữ liệu đang hiển thị. `monthly[].key` phân biệt tháng theo năm. `outOfStock[].stock` luôn bằng 0. Dùng `from,to` trong response để hiển thị kỳ thực tế, và dùng giới hạn Int64 của API khi lựa chọn cách đọc số tiền lớn ở frontend.
 - Dashboard lọc doanh thu và bán chạy theo `completedAt`. Biểu đồ trạng thái và đơn gần đây theo `createdAt`. Thẻ khách hàng, thẻ sản phẩm và cảnh báo tồn có thêm chỉ số hiện trạng. [Hợp đồng Dashboard](api-contract.md#dashboard-admin-đã-triển-khai)
+
+## Môi trường dành cho tích hợp 10B
+
+- Khởi động Backend với `SHOESTORE_MONGODB_URI=mongodb://127.0.0.1:27019/ShoeStore_demo?replicaSet=shoestore-demo-rs`. Khi nối REST, cấu hình `VITE_API_BASE_URL` trỏ đến API Backend. Cổng Vite vẫn phục vụ static assets và giao diện mock của 10A.
+- Đường dẫn `/images/products/…` trong response cần được giải theo origin phục vụ frontend. Giữ data URI placeholder từ API, và dùng fallback phía UI cho các đường dẫn ảnh seed còn nằm trong snapshot đơn cũ. [Đối chiếu ảnh và danh sách còn thiếu](image-mapping.md)
+- Các tài khoản của Backend đọc fixture trong MongoDB demo. Giao diện mock đang dùng tài khoản khác. Ở 10B dùng token thật để kiểm tra hai vai trò và thực hiện ca ghi phá dữ liệu trong môi trường kiểm thử riêng. [Cấu hình local](local-development.md)
 
 ## Kiểm tra sau chuyển đổi
 

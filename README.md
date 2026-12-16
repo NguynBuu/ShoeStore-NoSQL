@@ -36,6 +36,7 @@
 - Admin có thể đọc `GET /api/admin/dashboard` để xem doanh thu COD theo ngày hoàn thành, thống kê đơn theo ngày tạo, top bán chạy và cảnh báo tồn theo SKU. Dashboard mặc định dùng 365 ngày theo giờ Việt Nam và chạy cả trên MongoDB Standalone. [Dashboard và aggregation](docs/dashboard-aggregation.md)
 
 - MongoDB đã được chuẩn bị riêng. Mở Compass với `mongodb://localhost:27017` và chọn database `ShoeStore`. Xem [hướng dẫn database](database/README.md) để kiểm tra các collection.
+- Website demo dùng URI `mongodb://127.0.0.1:27019/ShoeStore_demo?replicaSet=shoestore-demo-rs` với dữ liệu lưu ở `database/website-demo.local`. Chọn môi trường qua `SHOESTORE_MONGODB_URI` và tạo `JWT_SECRET` riêng khi khởi động Backend. Frontend vẫn trình diễn dữ liệu mock. [Môi trường demo, backup và restore](docs/local-development.md) · [Đối chiếu ảnh](docs/image-mapping.md)
 
 ## Thư mục
 

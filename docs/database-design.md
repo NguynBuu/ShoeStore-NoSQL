@@ -168,3 +168,7 @@ Dashboard đọc doanh thu từ `orders.totalAmount` theo `completedAt` với `s
 | `ix_orders_dashboard_created_at_id` với `{createdAt:-1,_id:-1}` | Lọc khoảng ngày tạo và phục vụ thứ tự gần đây ổn định |
 
 Đây là index truy vấn, tách khỏi manifest unique index nghiệp vụ. Chỉ kiểm tra trên database cô lập. [Manifest Dashboard](../database/scripts/dashboard-indexes.json) · [Pipeline và explain](dashboard-aggregation.md)
+
+## Bản sao cho website demo
+
+`ShoeStore_demo` dùng replica set và dbPath riêng tại cổng 27019. Bản sao ban đầu có BSON khớp dữ liệu gốc và đủ 123 document trong sáu collection. Áp dụng bảy unique index nghiệp vụ và hai index truy vấn Dashboard trên bản sao. Đồng bộ ảnh chỉ cập nhật `products.images` và `products.updatedAt` ở demo. [Quy trình môi trường, backup và restore](local-development.md) · [Mapping ảnh](image-mapping.md)

@@ -4,6 +4,8 @@ Môi trường đã chạy MongoDB Community **8.3.11** với một member PRIMA
 
 ## Khởi động và seed
 
+Website demo dùng profile `Demo` của cùng script, với set `shoestore-demo-rs`, cổng 27019, database `ShoeStore_demo` và dbPath riêng. Các lệnh trong trang này dùng profile mặc định Test. [Khởi động website demo và backup](local-development.md)
+
 Từ thư mục gốc, dùng JDK 21, MongoDB Server đã cài và các JAR driver do Maven tải khi build backend. Chỉ định đường dẫn thực tế đến `mongod.exe` nếu lệnh chưa có trong PATH. Nếu Maven dùng repository khác, truyền `-MavenRepository` trỏ tới thư mục đó.
 
 ```powershell
