@@ -1,0 +1,224 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+import { ArrowLeft, Banknote, CircleAlert, MapPin, PencilLine, Star, StickyNote, UserRound, XCircle } from 'lucide-react';
+import { CUSTOMER_CANCEL_REASONS } from '@/constants';
+import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
+import { orderService } from '@/services/orderService';
+import { useToast } from '@/context/ToastContext';
+import { formatDateTime, formatVND, resolveImage } from '@/utils/format';
+import Button, { LinkButton } from '@/components/ui/Button';
+import { StatusBadge } from '@/components/ui/Badge';
+import { RatingStars } from '@/components/ui/RatingStars';
+import ColorSwatch from '@/components/ui/ColorSwatch';
+import { ConfirmDialog } from '@/components/ui/Modal';
+import { EmptyState, PageLoader } from '@/components/ui/States';
+import OrderTimeline from '@/components/order/OrderTimeline';
+import ReviewFormModal from '@/components/product/ReviewFormModal';
+
+export default function OrderDetailPage() {
+  const { id = '' } = useParams();
+  const location = useLocation();
+  const toast = useToast();
+  const { data, loading, error } = useAsync(() => orderService.getMine(id), [id]);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(null);
+  useDocumentTitle(data ? `Đơn hàng ${data.order.orderCode}` : 'Chi tiết đơn hàng');
+
+  useEffect(() => {
+    if (data && location.hash === '#review') document.getElementById('order-items')?.scrollIntoView({ behavior: 'smooth' });
+  }, [data, location.hash]);
+
+  if (loading && !data) return <PageLoader />;
+  if (error || !data)
+    return (
+      <div className="card">
+        <EmptyState title="Không tìm thấy đơn hàng" description="Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn." action={<LinkButton to="/account/orders">Quay lại danh sách</LinkButton>} />
+      </div>
+    );
+
+  const { order: o, reviews } = data;
+  const a = o.shippingAddress;
+  const seen = new Set();
+
+  const cancel = async (reason) => {
+    setBusy(true);
+    try {
+      await orderService.cancelMine(o._id, reason ?? '');
+      toast.success('Đã hủy đơn hàng', 'Sản phẩm đã được hoàn lại kho.');
+      setCancelOpen(false);
+    } catch (e) {
+      toast.error('Không thể hủy đơn hàng', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Link to="/account/orders" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+        <ArrowLeft size={16} /> Đơn hàng của tôi
+      </Link>
+
+      <div className="card p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm text-muted">Mã đơn hàng</p>
+            <h1 className="mt-0.5 font-mono text-[26px] font-bold tracking-wide text-ink">{o.orderCode}</h1>
+            <p className="mt-1 text-sm text-muted">Đặt lúc {formatDateTime(o.createdAt)}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge type="order" value={o.status} />
+            {o.status === 'PENDING' && (
+              <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelOpen(true)}>
+                Hủy đơn hàng
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="mt-8">
+          <OrderTimeline order={o} />
+        </div>
+        {o.status === 'CANCELLED' && (
+          <div className="mt-6 flex items-start gap-3 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <CircleAlert size={18} className="mt-0.5 shrink-0" />
+            <span>
+              <span className="font-semibold">Đơn hàng đã hủy lúc {formatDateTime(o.cancelledAt)}.</span> Lý do: {o.cancelReason}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div id="order-items" className="card scroll-mt-28 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-line-soft px-6 py-4">
+          <h2 className="font-semibold">Sản phẩm đã đặt</h2>
+          {o.status === 'COMPLETED' && <span className="text-xs text-muted">Bạn có thể đánh giá các sản phẩm đã nhận</span>}
+        </div>
+        <ul className="divide-y divide-line-soft">
+          {o.items.map((it) => {
+            const review = reviews[it.productId];
+            const first = !seen.has(it.productId);
+            seen.add(it.productId);
+            return (
+              <li key={it.sku} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:px-6">
+                <div className="flex flex-1 gap-4">
+                  <Link to={`/products/${it.productId}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-cream">
+                    <img src={resolveImage(it.image)} alt="" className="h-full w-full object-cover" />
+                  </Link>
+                  <div className="min-w-0">
+                    <Link to={`/products/${it.productId}`} className="line-clamp-2 font-semibold text-ink hover:text-primary">
+                      {it.productName}
+                    </Link>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+                      <span className="inline-flex items-center gap-1.5">
+                        <ColorSwatch color={it.color} size={12} /> {it.color}
+                      </span>
+                      <span>Size {it.size}</span>
+                      <span className="font-mono text-xs">{it.sku}</span>
+                    </p>
+                    <p className="mt-1 text-[13px] text-muted">
+                      {formatVND(it.unitPrice)} × {it.quantity}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                  <p className="font-bold text-ink tabular-nums">{formatVND(it.totalPrice)}</p>
+                  {o.status === 'COMPLETED' &&
+                    first &&
+                    (review ? (
+                      <span className="inline-flex items-center gap-2 text-xs text-muted">
+                        <RatingStars value={review.rating} size={12} />
+                        {review.status === 'HIDDEN' ? 'Đánh giá đang bị ẩn' : 'Đã đánh giá'}
+                      </span>
+                    ) : (
+                      <Button size="sm" variant="secondary" icon={<Star size={14} />} onClick={() => setReviewing({ productId: it.productId, name: it.productName, image: it.image })}>
+                        Đánh giá sản phẩm
+                      </Button>
+                    ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <dl className="space-y-2.5 border-t border-line bg-[#fcfaf7] px-6 py-5 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-muted">Tạm tính</dt>
+            <dd className="font-semibold tabular-nums">{formatVND(o.subtotal)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-muted">Phí vận chuyển</dt>
+            <dd className="font-semibold tabular-nums">{formatVND(o.shippingFee)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between border-t border-line pt-3">
+            <dt className="font-semibold">Tổng thanh toán</dt>
+            <dd className="text-xl font-bold text-primary tabular-nums">{formatVND(o.totalAmount)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="card p-6">
+          <h2 className="mb-4 font-semibold">Thông tin nhận hàng</h2>
+          <ul className="space-y-3 text-sm">
+            <li className="flex gap-3">
+              <UserRound size={17} className="mt-0.5 shrink-0 text-primary" />
+              <span>
+                <span className="font-semibold">{a.recipientName}</span> · {a.phone}
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <MapPin size={17} className="mt-0.5 shrink-0 text-primary" />
+              <span>
+                {a.address}, {a.province}
+              </span>
+            </li>
+            {a.note && (
+              <li className="flex gap-3">
+                <StickyNote size={17} className="mt-0.5 shrink-0 text-primary" />
+                <span className="text-muted">{a.note}</span>
+              </li>
+            )}
+          </ul>
+        </div>
+        <div className="card p-6">
+          <h2 className="mb-4 font-semibold">Thanh toán</h2>
+          <div className="flex items-start gap-3 text-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-primary">
+              <Banknote size={20} />
+            </span>
+            <div>
+              <p className="font-semibold">Thanh toán khi nhận hàng (COD)</p>
+              <p className="mt-0.5 text-muted">
+                {o.status === 'COMPLETED' ? `Đã thanh toán ${formatVND(o.totalAmount)} khi nhận hàng` : o.status === 'CANCELLED' ? 'Không phát sinh thanh toán' : `Thanh toán ${formatVND(o.totalAmount)} khi nhận hàng`}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={cancel}
+        loading={busy}
+        tone="danger"
+        title={`Hủy đơn hàng ${o.orderCode}?`}
+        message="Sau khi hủy, sản phẩm sẽ được hoàn lại kho và bạn không thể khôi phục đơn hàng này."
+        confirmLabel="Hủy đơn hàng"
+        cancelLabel="Giữ đơn hàng"
+        reason={{ label: 'Lý do hủy đơn', presets: CUSTOMER_CANCEL_REASONS, required: true }}
+      />
+      {reviewing && (
+        <ReviewFormModal
+          open
+          onClose={() => setReviewing(null)}
+          product={{ _id: reviewing.productId, name: reviewing.name, image: reviewing.image }}
+          orders={[{ orderId: o._id, orderCode: o.orderCode, completedAt: o.completedAt }]}
+        />
+      )}
+      <p className="text-center text-xs text-muted">
+        <PencilLine size={12} className="mr-1 inline" /> Tên sản phẩm và đơn giá được lưu tại thời điểm đặt hàng.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,28 @@
+DỮ LIỆU MẪU SHOE_STORE – MongoDB Compass
+=========================================
+Dữ liệu giả lập dùng cho đồ án; tên, địa chỉ, điện thoại là dữ liệu minh họa, email example.com. Không sử dụng để liên lạc thực tế.
+
+Số documents: users: 14, categories: 6, products: 24, carts: 11, orders: 32, reviews: 36. Tổng số biến thể nhúng: 200.
+
+IMPORT:
+1. Mở Compass, kết nối localhost:27017, tạo database shoe_store và collection users.
+2. Tạo các collection categories, products, carts, orders, reviews (nếu chưa tồn tại).
+3. Chọn từng collection > Add Data > Import JSON or CSV file > JSON > chọn đúng file tương ứng > Import.
+4. Thứ tự khuyến nghị: users, categories, products, carts, orders, reviews. Mỗi file là mảng Extended JSON, UTF-8. Các $oid, $date, $numberLong, $numberDouble giữ kiểu BSON tương ứng.
+5. Chỉ import một lần vào collection rỗng. Không ghi đè hay xóa dữ liệu hiện có; import lại sẽ gặp trùng _id.
+
+TÀI KHOẢN DEMO (sau khi Backend xác thực BCrypt được xây dựng):
+Admin: admin@example.com
+Customer: khachhang01@example.com đến khachhang13@example.com
+Mật khẩu chung: Demo123!@
+Tài khoản khachhang12 và khachhang13 bị khóa. Không dùng mật khẩu mẫu trên hệ thống thật. Hash BCrypt đã được tạo và kiểm tra bằng thư viện crypt.
+
+TRƯỜNG HỢP KIỂM THỬ:
+- Có 6 danh mục, Boots bị ẩn; 24 sản phẩm, biến thể nhiều size/màu, size lẻ, tồn kho 0/thấp/cao, biến thể ngừng bán. Có sản phẩm bị ẩn và một số sản phẩm vẫn active dưới danh mục bị ẩn (cần lọc trạng thái danh mục).
+- Giỏ 11 rỗng; giỏ 9 chứa biến thể hết hàng, giỏ 10 chứa sản phẩm bị ẩn: dữ liệu cố ý mô phỏng giỏ cũ sau khi tồn kho/trạng thái thay đổi. Backend phải chặn khi checkout. Giỏ 1 có thể mua các biến thể khác nhau cùng sản phẩm.
+- Đơn hàng có 5 trạng thái, dữ liệu nhiều tháng, chi tiết lưu snapshot, một số giá lịch sử khác giá hiện tại. Phí giao hàng cố định 30.000đ. Tồn kho là số lượng hiện tại giả lập, không phải sổ nhập xuất kho tính từ toàn bộ lịch sử.
+- Review có đủ 1–5 sao, VISIBLE/HIDDEN/DELETED; chỉ thuộc đơn COMPLETED, đúng khách hàng và sản phẩm, không trùng bộ userId/productId/orderId.
+- Các trường completedAt, cancelledAt, cancelReason chỉ xuất hiện khi phù hợp trạng thái (không điền null hoặc ngày giả). Backend nên chấp nhận trường không tồn tại.
+- Đường dẫn images là dữ liệu mẫu, chưa có file ảnh thực tế. Không có cổng thanh toán hay giao hàng thật.
+
+Chỉ import dữ liệu. JSON không tự tạo index, schema validation, hay replica set; các phần này sẽ thiết lập riêng khi triển khai. Chưa chạy thử import trên máy của bạn; dữ liệu đã kiểm tra cấu trúc JSON, ID tham chiếu, SKU, số lượng, tổng tiền, điều kiện đánh giá.

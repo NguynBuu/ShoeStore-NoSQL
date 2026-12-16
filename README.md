@@ -1,0 +1,39 @@
+# ShoeStore-NoSQL
+
+Đồ án cuối kỳ môn Cơ sở dữ liệu phi quan hệ. ShoeStore là website bán giày với cửa hàng React, khu vực quản trị và thiết kế REST API trên Spring Boot và MongoDB.
+
+## Chạy trên Windows với PowerShell
+
+- Frontend dùng Node.js 22.22+ (khuyến nghị 24 LTS) và npm, React 19, Vite 8 và Tailwind CSS 4. Chạy các lệnh sau từ thư mục gốc.
+
+  ```powershell
+  cd frontend
+  npm install
+  npm run dev
+  ```
+
+  Mở [cửa hàng](http://localhost:5173/) hoặc [trang quản trị](http://localhost:5173/admin). Màn hình đăng nhập cung cấp tài khoản demo cho từng vai trò. Dữ liệu và phiên demo lưu trong trình duyệt. Dùng `npm run build` để tạo `frontend/dist/`.
+
+- Backend dùng JDK 21, Maven Wrapper, Spring Boot 4.1.3, Spring Web MVC, Spring Data MongoDB, Validation, Lombok và DevTools. Chạy các lệnh sau trong một terminal ở thư mục gốc.
+
+  ```powershell
+  cd backend
+  .\mvnw.cmd -DskipTests compile
+  .\mvnw.cmd spring-boot:run
+  ```
+
+  Backend lắng nghe tại cổng 8080. Các endpoint nghiệp vụ trong tài liệu đang ở trạng thái thiết kế.
+
+- MongoDB đã được chuẩn bị riêng. Mở Compass với `mongodb://localhost:27017` và chọn database `ShoeStore`. Xem [hướng dẫn database](database/README.md) để kiểm tra các collection.
+
+## Thư mục
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `backend/` | Ứng dụng Spring Boot và cấu trúc package cho giai đoạn kế tiếp |
+| `frontend/` | Giao diện Guest, Customer và Admin cùng dữ liệu mô phỏng |
+| `database/` | Sáu tệp Extended JSON gốc và vị trí dành cho script MongoDB |
+| `docs/` | Yêu cầu, kiến trúc, thiết kế dữ liệu, hợp đồng API, ghi chú chuyển đổi và lộ trình |
+| `postman/` | Vị trí dành cho bộ kiểm thử API khi có endpoint |
+
+Xem [yêu cầu nghiệp vụ](docs/requirements.md), [kiến trúc](docs/architecture.md), [hợp đồng API dự kiến](docs/api-contract.md) và [lộ trình](docs/development-roadmap.md).

@@ -1,0 +1,240 @@
+[
+  {
+    "_id": {
+      "$oid": "010000000000000000000001"
+    },
+    "fullName": "Nguyễn Minh Anh",
+    "email": "khachhang01@example.com",
+    "passwordHash": "$2b$10$HvVBK.fgVsFZVvsYzCIZI..N/tbS0QRJG3GKFVMfJaGLFpdg9Tkkq",
+    "phone": "0900000001",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000002"
+    },
+    "fullName": "Trần Hoàng Nam",
+    "email": "khachhang02@example.com",
+    "passwordHash": "$2b$10$fufrs1jUlqTCf/hKm4dcfO7u6ORtXQ0fck8mIA8osK5qy9uF2.kES",
+    "phone": "0900000002",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000003"
+    },
+    "fullName": "Lê Thị Thanh Trúc",
+    "email": "khachhang03@example.com",
+    "passwordHash": "$2b$10$lCpP9STDKrI3F6Zr1PavQ.HAHk9K9Nbiq3y9rR3m73GXfA8SSNEZK",
+    "phone": "0900000003",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000004"
+    },
+    "fullName": "Phạm Gia Huy",
+    "email": "khachhang04@example.com",
+    "passwordHash": "$2b$10$r5PBkY5pgSPkIH1fGh1tWeYwgELgQLCoM2henQ8YccXakj9BUM4fy",
+    "phone": "0900000004",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000005"
+    },
+    "fullName": "Võ Ngọc Bảo Châu",
+    "email": "khachhang05@example.com",
+    "passwordHash": "$2b$10$Mja6sP3knpjTz7K82NdhIOM2uIQzk6Zt3Ij3ZWtqWcD0K6k0zeyIm",
+    "phone": "0900000005",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000006"
+    },
+    "fullName": "Đặng Quốc Bảo",
+    "email": "khachhang06@example.com",
+    "passwordHash": "$2b$10$I50OaUpQ1ONXg9qFRQ8Pu.CAmCfQaOj2KXhLCvzS0nhwOiq0a0CK6",
+    "phone": "0900000006",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000007"
+    },
+    "fullName": "Hoàng Thùy Linh",
+    "email": "khachhang07@example.com",
+    "passwordHash": "$2b$10$tTVoUiPd5zANbJwBfa2bl.1pgI6Cj2DRHHjVOScUHmD0hAF0y9M1a",
+    "phone": "0900000007",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000008"
+    },
+    "fullName": "Bùi Đức Anh",
+    "email": "khachhang08@example.com",
+    "passwordHash": "$2b$10$VZDfK.Wap8bm6pZcKyBUNuWfBYg6WsxdGoUX3JcW8IARMjHSlBje2",
+    "phone": "0900000008",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "010000000000000000000009"
+    },
+    "fullName": "Đỗ Khánh Vy",
+    "email": "khachhang09@example.com",
+    "passwordHash": "$2b$10$XmsZpyLSutC2fDcOjChB1OUgS/A5AE7oQ35ZWF1wQlC8ltBGi4bLa",
+    "phone": "0900000009",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "01000000000000000000000a"
+    },
+    "fullName": "Ngô Nhật Minh",
+    "email": "khachhang10@example.com",
+    "passwordHash": "$2b$10$uMPmphfeusAJLungqLd8e.5VOrMXKbjuOofawAK/KVKfelX4GKN72",
+    "phone": "0900000010",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "01000000000000000000000b"
+    },
+    "fullName": "Phan Thảo Nguyên",
+    "email": "khachhang11@example.com",
+    "passwordHash": "$2b$10$Xratyqc8PHTPVhPK8h2lcuyljRMXH3Jd3MmyG333jiuHGQtrlnp..",
+    "phone": "0900000011",
+    "role": "CUSTOMER",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "01000000000000000000000c"
+    },
+    "fullName": "Huỳnh Tuấn Kiệt",
+    "email": "khachhang12@example.com",
+    "passwordHash": "$2b$10$XSQh2e3vKFtTC3EqpAeI4eWVx.Pjhv.SSUDcwx/u5RFprSdbCV93a",
+    "phone": "0900000012",
+    "role": "CUSTOMER",
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "01000000000000000000000d"
+    },
+    "fullName": "Lý Hải Yến",
+    "email": "khachhang13@example.com",
+    "passwordHash": "$2b$10$wcrzgJ27LhHrVxLWKvGT/e/WdadDg6H/oXXyO1YJhrOXKhZP74kOu",
+    "phone": "0900000013",
+    "role": "CUSTOMER",
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-01T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "01000000000000000000000e"
+    },
+    "fullName": "Nguyễn Quản Trị",
+    "email": "admin@example.com",
+    "passwordHash": "$2b$10$ae7psJadSoPhS4EESDePkOwrj9psN3ah5bauxcO9lFJGybBIT8zWO",
+    "phone": "0900000014",
+    "role": "ADMIN",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-05-01T03:00:00.000Z"
+    }
+  }
+]

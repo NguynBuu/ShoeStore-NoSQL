@@ -1,0 +1,2594 @@
+[
+  {
+    "_id": {
+      "$oid": "030000000000000000000001"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000001"
+    },
+    "name": "Nike Air Force 1",
+    "brand": "Nike",
+    "description": "Nike Air Force 1 – giày thời trang đi hằng ngày, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "2500000"
+    },
+    "attributes": {
+      "material": "Da tổng hợp",
+      "soleMaterial": "Cao su",
+      "closureType": "Dây buộc"
+    },
+    "images": [
+      "/images/sp001-front.jpg",
+      "/images/sp001-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP001-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Trắng",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP001-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Trắng",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP001-M1-39P5",
+        "size": {
+          "$numberDouble": "39.5"
+        },
+        "color": "Trắng",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP001-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Trắng",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP001-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Trắng",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP001-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP001-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP001-M2-39P5",
+        "size": {
+          "$numberDouble": "39.5"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP001-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP001-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000002"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000001"
+    },
+    "name": "Adidas Samba Classic",
+    "brand": "Adidas",
+    "description": "Adidas Samba Classic – giày thời trang đi hằng ngày, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "2200000"
+    },
+    "attributes": {
+      "material": "Da lộn",
+      "soleMaterial": "Cao su gum",
+      "closureType": "Dây buộc"
+    },
+    "images": [
+      "/images/sp002-front.jpg",
+      "/images/sp002-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP002-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Trắng",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP002-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Trắng",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP002-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Trắng",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP002-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Trắng",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP002-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP002-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP002-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP002-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000003"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000001"
+    },
+    "name": "Converse Chuck Taylor",
+    "brand": "Converse",
+    "description": "Converse Chuck Taylor – giày thời trang đi hằng ngày, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "1450000"
+    },
+    "attributes": {
+      "material": "Vải canvas",
+      "soleMaterial": "Cao su",
+      "closureType": "Dây buộc"
+    },
+    "images": [
+      "/images/sp003-front.jpg",
+      "/images/sp003-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP003-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP003-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP003-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP003-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP003-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP003-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP003-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP003-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Kem",
+        "stock": 9,
+        "status": false
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000004"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000001"
+    },
+    "name": "Vans Old Skool",
+    "brand": "Vans",
+    "description": "Vans Old Skool – giày thời trang đi hằng ngày, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "1650000"
+    },
+    "attributes": {
+      "material": "Vải canvas và da lộn",
+      "soleMaterial": "Cao su",
+      "closureType": "Dây buộc"
+    },
+    "images": [
+      "/images/sp004-front.jpg",
+      "/images/sp004-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP004-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP004-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP004-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP004-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP004-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Xanh navy",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP004-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Xanh navy",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP004-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Xanh navy",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP004-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Xanh navy",
+        "stock": 0,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000005"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000002"
+    },
+    "name": "Nike Revolution 7",
+    "brand": "Nike",
+    "description": "Nike Revolution 7 – giày chạy bộ, tập luyện và vận động, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "MALE",
+    "price": {
+      "$numberLong": "1590000"
+    },
+    "attributes": {
+      "material": "Vải lưới",
+      "cushion": "Đệm foam",
+      "activityType": "Chạy bộ"
+    },
+    "images": [
+      "/images/sp005-front.jpg",
+      "/images/sp005-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP005-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP005-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP005-M1-40P5",
+        "size": {
+          "$numberDouble": "40.5"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP005-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP005-M1-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP005-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Xám",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP005-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Xám",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP005-M2-40P5",
+        "size": {
+          "$numberDouble": "40.5"
+        },
+        "color": "Xám",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP005-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Xám",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP005-M2-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Xám",
+        "stock": 12,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000006"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000002"
+    },
+    "name": "Adidas Runfalcon",
+    "brand": "Adidas",
+    "description": "Adidas Runfalcon – giày chạy bộ, tập luyện và vận động, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "1390000"
+    },
+    "attributes": {
+      "material": "Vải lưới",
+      "cushion": "Cloudfoam",
+      "activityType": "Chạy bộ"
+    },
+    "images": [
+      "/images/sp006-front.jpg",
+      "/images/sp006-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP006-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Hồng",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP006-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Hồng",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP006-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Hồng",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP006-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Hồng",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP006-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Trắng",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP006-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Trắng",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP006-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Trắng",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP006-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Trắng",
+        "stock": 9,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000007"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000002"
+    },
+    "name": "Asics Gel Contend",
+    "brand": "Asics",
+    "description": "Asics Gel Contend – giày chạy bộ, tập luyện và vận động, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "1890000"
+    },
+    "attributes": {
+      "material": "Vải lưới",
+      "cushion": "GEL",
+      "activityType": "Chạy bộ"
+    },
+    "images": [
+      "/images/sp007-front.jpg",
+      "/images/sp007-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP007-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Xanh navy",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP007-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Xanh navy",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP007-M1-39P5",
+        "size": {
+          "$numberDouble": "39.5"
+        },
+        "color": "Xanh navy",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP007-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Xanh navy",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP007-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Xanh navy",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP007-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Xám",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP007-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Xám",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP007-M2-39P5",
+        "size": {
+          "$numberDouble": "39.5"
+        },
+        "color": "Xám",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP007-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Xám",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP007-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Xám",
+        "stock": 15,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000008"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000002"
+    },
+    "name": "New Balance 520",
+    "brand": "New Balance",
+    "description": "New Balance 520 – giày chạy bộ, tập luyện và vận động, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "1750000"
+    },
+    "attributes": {
+      "material": "Vải mesh",
+      "cushion": "Đệm EVA",
+      "activityType": "Đi bộ và tập luyện"
+    },
+    "images": [
+      "/images/sp008-front.jpg",
+      "/images/sp008-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP008-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP008-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP008-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP008-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP008-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Trắng",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP008-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Trắng",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP008-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Trắng",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP008-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Trắng",
+        "stock": 12,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000009"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000003"
+    },
+    "name": "Oxford Phố Cổ",
+    "brand": "Mộc",
+    "description": "Oxford Phố Cổ – giày da công sở và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "MALE",
+    "price": {
+      "$numberLong": "1250000"
+    },
+    "attributes": {
+      "leatherType": "Da bò",
+      "toeStyle": "Mũi tròn",
+      "lining": "Da mềm"
+    },
+    "images": [
+      "/images/sp009-front.jpg",
+      "/images/sp009-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP009-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP009-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP009-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP009-M1-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP009-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP009-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP009-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP009-M2-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Nâu",
+        "stock": 25,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000a"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000003"
+    },
+    "name": "Derby Thanh Lịch",
+    "brand": "Mộc",
+    "description": "Derby Thanh Lịch – giày da công sở và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "MALE",
+    "price": {
+      "$numberLong": "1150000"
+    },
+    "attributes": {
+      "leatherType": "Da bò",
+      "toeStyle": "Mũi vuông",
+      "lining": "Vải mềm"
+    },
+    "images": [
+      "/images/sp010-front.jpg",
+      "/images/sp010-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP010-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP010-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP010-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP010-M1-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP010-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP010-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP010-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP010-M2-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Nâu",
+        "stock": 4,
+        "status": false
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000b"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000003"
+    },
+    "name": "Loafer Công Sở",
+    "brand": "An Nhiên",
+    "description": "Loafer Công Sở – giày da công sở và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "890000"
+    },
+    "attributes": {
+      "leatherType": "Da tổng hợp",
+      "toeStyle": "Mũi tròn",
+      "lining": "Vải"
+    },
+    "images": [
+      "/images/sp011-front.jpg",
+      "/images/sp011-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP011-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP011-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP011-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP011-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP011-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP011-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP011-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP011-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000c"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000003"
+    },
+    "name": "Oxford Cổ Điển",
+    "brand": "An Nhiên",
+    "description": "Oxford Cổ Điển – giày da công sở và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "MALE",
+    "price": {
+      "$numberLong": "990000"
+    },
+    "attributes": {
+      "leatherType": "Da tổng hợp",
+      "toeStyle": "Mũi nhọn",
+      "lining": "Vải"
+    },
+    "images": [
+      "/images/sp012-front.jpg",
+      "/images/sp012-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP012-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP012-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP012-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP012-M1-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP012-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP012-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP012-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP012-M2-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      }
+    ],
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000d"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000004"
+    },
+    "name": "Cao gót Hoa Mộc",
+    "brand": "An Nhiên",
+    "description": "Cao gót Hoa Mộc – giày cao gót đi làm và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "690000"
+    },
+    "attributes": {
+      "heelHeight": 5,
+      "heelType": "Gót vuông",
+      "material": "Da tổng hợp"
+    },
+    "images": [
+      "/images/sp013-front.jpg",
+      "/images/sp013-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP013-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Kem",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP013-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Kem",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP013-M1-37P5",
+        "size": {
+          "$numberDouble": "37.5"
+        },
+        "color": "Kem",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP013-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP013-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP013-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP013-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP013-M2-37P5",
+        "size": {
+          "$numberDouble": "37.5"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP013-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP013-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000e"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000004"
+    },
+    "name": "Cao gót Ánh Mai",
+    "brand": "Mộc",
+    "description": "Cao gót Ánh Mai – giày cao gót đi làm và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "820000"
+    },
+    "attributes": {
+      "heelHeight": 7,
+      "heelType": "Gót nhọn",
+      "material": "Da tổng hợp"
+    },
+    "images": [
+      "/images/sp014-front.jpg",
+      "/images/sp014-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP014-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP014-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP014-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP014-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP014-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đỏ",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP014-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đỏ",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP014-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đỏ",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP014-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đỏ",
+        "stock": 6,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "03000000000000000000000f"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000004"
+    },
+    "name": "Cao gót Ngọc Lan",
+    "brand": "An Nhiên",
+    "description": "Cao gót Ngọc Lan – giày cao gót đi làm và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "590000"
+    },
+    "attributes": {
+      "heelHeight": 3,
+      "heelType": "Gót vuông",
+      "material": "Vải satin"
+    },
+    "images": [
+      "/images/sp015-front.jpg",
+      "/images/sp015-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP015-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Hồng",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP015-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Hồng",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP015-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Hồng",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP015-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Hồng",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP015-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Kem",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP015-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP015-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP015-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 25,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000010"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000004"
+    },
+    "name": "Cao gót Dạ Tiệc",
+    "brand": "Mộc",
+    "description": "Cao gót Dạ Tiệc – giày cao gót đi làm và dự tiệc, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "950000"
+    },
+    "attributes": {
+      "heelHeight": 9,
+      "heelType": "Gót nhọn",
+      "material": "Vải satin"
+    },
+    "images": [
+      "/images/sp016-front.jpg",
+      "/images/sp016-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP016-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP016-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP016-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP016-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP016-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Bạc",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP016-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Bạc",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP016-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Bạc",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP016-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Bạc",
+        "stock": 12,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000011"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000005"
+    },
+    "name": "Búp bê Mây Trắng",
+    "brand": "An Nhiên",
+    "description": "Búp bê Mây Trắng – giày đế thấp, kiểu dáng thanh lịch, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "490000"
+    },
+    "attributes": {
+      "material": "Da mềm tổng hợp",
+      "toeStyle": "Mũi tròn",
+      "strapType": "Không quai"
+    },
+    "images": [
+      "/images/sp017-front.jpg",
+      "/images/sp017-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP017-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Trắng",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP017-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Trắng",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP017-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Trắng",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP017-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Trắng",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP017-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP017-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Kem",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP017-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP017-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 6,
+        "status": false
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000012"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000005"
+    },
+    "name": "Búp bê Hoa Nhài",
+    "brand": "Mộc",
+    "description": "Búp bê Hoa Nhài – giày đế thấp, kiểu dáng thanh lịch, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "550000"
+    },
+    "attributes": {
+      "material": "Vải mềm",
+      "toeStyle": "Mũi vuông",
+      "strapType": "Quai ngang"
+    },
+    "images": [
+      "/images/sp018-front.jpg",
+      "/images/sp018-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP018-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP018-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP018-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP018-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP018-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Hồng",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP018-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Hồng",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP018-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Hồng",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP018-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Hồng",
+        "stock": 25,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000013"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000005"
+    },
+    "name": "Búp bê Nắng Hạ",
+    "brand": "An Nhiên",
+    "description": "Búp bê Nắng Hạ – giày đế thấp, kiểu dáng thanh lịch, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "450000"
+    },
+    "attributes": {
+      "material": "Vải canvas",
+      "toeStyle": "Mũi tròn",
+      "strapType": "Không quai"
+    },
+    "images": [
+      "/images/sp019-front.jpg",
+      "/images/sp019-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP019-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Nâu",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Nâu",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP019-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 0,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000014"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000005"
+    },
+    "name": "Búp bê Thanh Xuân",
+    "brand": "Mộc",
+    "description": "Búp bê Thanh Xuân – giày đế thấp, kiểu dáng thanh lịch, thiết kế thanh lịch, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "520000"
+    },
+    "attributes": {
+      "material": "Da tổng hợp",
+      "toeStyle": "Mũi nhọn",
+      "strapType": "Quai ngang"
+    },
+    "images": [
+      "/images/sp020-front.jpg",
+      "/images/sp020-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP020-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đỏ",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP020-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đỏ",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP020-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đỏ",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP020-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đỏ",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP020-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP020-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP020-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP020-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      }
+    ],
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000015"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000006"
+    },
+    "name": "Boots Chelsea Phố Đông",
+    "brand": "Mộc",
+    "description": "Boots Chelsea Phố Đông – giày cổ cao và cổ thấp theo mùa, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "UNISEX",
+    "price": {
+      "$numberLong": "1490000"
+    },
+    "attributes": {
+      "material": "Da tổng hợp",
+      "shaftHeight": 15,
+      "closureType": "Thun co giãn"
+    },
+    "images": [
+      "/images/sp021-front.jpg",
+      "/images/sp021-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP021-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP021-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP021-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP021-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP021-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP021-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP021-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP021-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 25,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000016"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000006"
+    },
+    "name": "Boots Cổ Thấp Mùa Thu",
+    "brand": "An Nhiên",
+    "description": "Boots Cổ Thấp Mùa Thu – giày cổ cao và cổ thấp theo mùa, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "1190000"
+    },
+    "attributes": {
+      "material": "Da lộn",
+      "shaftHeight": 12,
+      "closureType": "Khóa kéo"
+    },
+    "images": [
+      "/images/sp022-front.jpg",
+      "/images/sp022-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP022-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Nâu",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP022-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Nâu",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP022-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP022-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP022-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Kem",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP022-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Kem",
+        "stock": 25,
+        "status": true
+      },
+      {
+        "sku": "SP022-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Kem",
+        "stock": 4,
+        "status": true
+      },
+      {
+        "sku": "SP022-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Kem",
+        "stock": 9,
+        "status": true
+      }
+    ],
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000017"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000006"
+    },
+    "name": "Boots Cao Cổ Đêm Đông",
+    "brand": "Mộc",
+    "description": "Boots Cao Cổ Đêm Đông – giày cổ cao và cổ thấp theo mùa, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "FEMALE",
+    "price": {
+      "$numberLong": "1690000"
+    },
+    "attributes": {
+      "material": "Da tổng hợp",
+      "shaftHeight": 35,
+      "closureType": "Khóa kéo"
+    },
+    "images": [
+      "/images/sp023-front.jpg",
+      "/images/sp023-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP023-M1-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Đen",
+        "stock": 0,
+        "status": true
+      },
+      {
+        "sku": "SP023-M1-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP023-M1-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Đen",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP023-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP023-M2-36",
+        "size": {
+          "$numberDouble": "36.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP023-M2-37",
+        "size": {
+          "$numberDouble": "37.0"
+        },
+        "color": "Nâu",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP023-M2-38",
+        "size": {
+          "$numberDouble": "38.0"
+        },
+        "color": "Nâu",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP023-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 15,
+        "status": true
+      }
+    ],
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "030000000000000000000018"
+    },
+    "categoryId": {
+      "$oid": "020000000000000000000006"
+    },
+    "name": "Boots Dã Ngoại",
+    "brand": "An Nhiên",
+    "description": "Boots Dã Ngoại – giày cổ cao và cổ thấp theo mùa, thiết kế linh hoạt, phù hợp nhu cầu sử dụng thường ngày.",
+    "gender": "MALE",
+    "price": {
+      "$numberLong": "1350000"
+    },
+    "attributes": {
+      "material": "Da tổng hợp",
+      "shaftHeight": 18,
+      "closureType": "Dây buộc"
+    },
+    "images": [
+      "/images/sp024-front.jpg",
+      "/images/sp024-side.jpg"
+    ],
+    "variants": [
+      {
+        "sku": "SP024-M1-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Nâu",
+        "stock": 12,
+        "status": true
+      },
+      {
+        "sku": "SP024-M1-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Nâu",
+        "stock": 9,
+        "status": true
+      },
+      {
+        "sku": "SP024-M1-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Nâu",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP024-M1-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Nâu",
+        "stock": 6,
+        "status": true
+      },
+      {
+        "sku": "SP024-M2-39",
+        "size": {
+          "$numberDouble": "39.0"
+        },
+        "color": "Đen",
+        "stock": 15,
+        "status": true
+      },
+      {
+        "sku": "SP024-M2-40",
+        "size": {
+          "$numberDouble": "40.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      },
+      {
+        "sku": "SP024-M2-41",
+        "size": {
+          "$numberDouble": "41.0"
+        },
+        "color": "Đen",
+        "stock": 2,
+        "status": true
+      },
+      {
+        "sku": "SP024-M2-42",
+        "size": {
+          "$numberDouble": "42.0"
+        },
+        "color": "Đen",
+        "stock": 20,
+        "status": true
+      }
+    ],
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-03T03:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-10T03:00:00.000Z"
+    }
+  }
+]

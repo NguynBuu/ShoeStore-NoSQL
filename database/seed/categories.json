@@ -1,0 +1,68 @@
+[
+  {
+    "_id": {
+      "$oid": "020000000000000000000001"
+    },
+    "name": "Sneaker",
+    "description": "Giày thời trang đi hằng ngày",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "020000000000000000000002"
+    },
+    "name": "Giày thể thao",
+    "description": "Giày chạy bộ, tập luyện và vận động",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "020000000000000000000003"
+    },
+    "name": "Giày da",
+    "description": "Giày da công sở và dự tiệc",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "020000000000000000000004"
+    },
+    "name": "Giày cao gót",
+    "description": "Giày cao gót đi làm và dự tiệc",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "020000000000000000000005"
+    },
+    "name": "Giày búp bê",
+    "description": "Giày đế thấp, kiểu dáng thanh lịch",
+    "status": true,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "020000000000000000000006"
+    },
+    "name": "Boots",
+    "description": "Giày cổ cao và cổ thấp theo mùa",
+    "status": false,
+    "createdAt": {
+      "$date": "2026-05-02T03:00:00.000Z"
+    }
+  }
+]
