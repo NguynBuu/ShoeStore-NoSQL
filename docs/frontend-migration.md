@@ -48,8 +48,14 @@ Frontend hiện dùng mock authentication. Khi tích hợp, gửi `Authorization
 ## Điểm nối API checkout COD
 
 - Khi khách xác nhận, lấy toàn bộ `productId`, `sku`, `quantity` và `unitPrice` họ đã thấy. Tạo một `Idempotency-Key` cho lần xác nhận đó, gửi qua header và khóa nút trong lúc xử lý. Khi retry do mạng hoặc `CHECKOUT_COMMIT_UNKNOWN`, giữ nguyên khóa và nội dung đã gửi. Dùng khóa mới khi khách xác nhận một bộ dòng, giá hoặc địa chỉ đã chỉnh sửa.
-- Phân biệt `CART_CHANGED`, `PRICE_CHANGED` và `INSUFFICIENT_STOCK` để tải lại giỏ và hiện thông báo phù hợp. Chuyển đến OrderSuccess từ `_id` trả về trong cả `201` và `200` replay. Màn thành công có thể dùng snapshot trả về trực tiếp. API đọc lại đơn khi tải mới trang thuộc giai đoạn quản lý đơn.
+- Phân biệt `CART_CHANGED`, `PRICE_CHANGED` và `INSUFFICIENT_STOCK` để tải lại giỏ và hiện thông báo phù hợp. Chuyển đến OrderSuccess từ `_id` trả về trong cả `201` và `200` replay. Màn thành công có thể dùng snapshot trả về trực tiếp hoặc gọi `GET /orders/me/{id}` sau khi tải mới trang.
 - Backend dùng `totalAmount` cho tổng đơn và trả COD, PENDING cùng địa chỉ và snapshot sản phẩm. Mock frontend tiếp tục phục vụ luồng demo hiện tại. [API checkout](api-contract.md#checkout-cod-đã-triển-khai)
+
+## Điểm nối API quản lý đơn
+
+- Hai màn danh sách dùng `{page,counts,total}`, với `page.content` và trang bắt đầu từ 1. Bộ đếm backend áp dụng từ khóa và ngày nhưng giữ đủ các tab trạng thái. Dùng `page.totalElements` cho danh sách đã chọn tab.
+- API chi tiết trả các trường đơn trực tiếp. Adapter Customer có thể bọc trong `{order}` theo nhu cầu OrderDetailPage và OrderSuccessPage. Admin nhận thêm `customer` có `fullName,email,phone`. Nếu dùng cột `customerName` của mock, ánh xạ từ `customer.fullName`. Metadata đánh giá và `pendingReviews` sẽ được bổ sung ở giai đoạn 08.
+- Hiển thị hành động theo quyền và trạng thái. Khi nhận `ORDER_CHANGED` hoặc `INVALID_ORDER_TRANSITION`, tải lại đơn và cập nhật các nút. Với `ORDER_CANCEL_COMMIT_UNKNOWN`, đọc trạng thái trước khi gửi lại. Hủy thành công không yêu cầu cập nhật giỏ. [Hợp đồng API](api-contract.md#quản-lý-đơn-hàng-đã-triển-khai)
 
 ## Kiểm tra sau chuyển đổi
 

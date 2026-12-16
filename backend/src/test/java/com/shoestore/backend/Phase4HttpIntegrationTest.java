@@ -138,6 +138,38 @@ class Phase4HttpIntegrationTest {
 	}
 
 	@Test
+	void standaloneCanReadAndConfirmOrdersButCannotCancelAnEligibleOrder() throws Exception {
+		var customer = login(CUSTOMER, demoPassword);
+		var admin = login(ADMIN, demoPassword);
+		ObjectId owner = new ObjectId(customer.document("user").getString("_id"));
+		String id = new ObjectId().toHexString();
+		var collection = mongo.getCollection("orders");
+		Document source = collection.find(new Document("orderCode", "ORD000001")).first();
+		assertNotNull(source);
+		source.put("_id", new ObjectId(id));
+		source.put("orderCode", "STANDALONE-" + id);
+		source.put("userId", owner);
+		source.put("status", "PENDING");
+		source.remove("completedAt");
+		source.remove("cancelledAt");
+		source.remove("cancelReason");
+		collection.insertOne(source);
+
+		request("GET", "/orders/me?q=STANDALONE-" + id, customer.token(), null, 200);
+		request("GET", "/orders/me/" + id, customer.token(), null, 200);
+		request("GET", "/admin/orders/" + id, admin.token(), null, 200);
+		Document reason = new Document("reason", "Standalone check");
+		assertEquals("TRANSACTION_UNAVAILABLE", request("POST", "/orders/me/" + id + "/cancel",
+				customer.token(), reason, 503).body().getString("code"));
+		assertEquals(source, collection.find(new Document("_id", new ObjectId(id))).first());
+		assertEquals("CONFIRMED", request("PATCH", "/admin/orders/" + id + "/status", admin.token(),
+				new Document("status", "CONFIRMED"), 200).body().getString("status"));
+		assertEquals("TRANSACTION_UNAVAILABLE", request("PATCH", "/admin/orders/" + id + "/status", admin.token(),
+				reason.append("status", "CANCELLED"), 503).body().getString("code"));
+		assertEquals("CONFIRMED", collection.find(new Document("_id", new ObjectId(id))).first().getString("status"));
+	}
+
+	@Test
 	void invalidJwtIsRejected() throws Exception {
 		Response session = login(CUSTOMER, demoPassword);
 		String id = session.document("user").getString("_id");

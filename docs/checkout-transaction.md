@@ -17,7 +17,7 @@ Snapshot đơn chứa tên, ảnh, size, màu, giá, số lượng và thành ti
 
 ## Retry và yêu cầu gửi lặp
 
-Fingerprint SHA-256 băm địa chỉ và toàn bộ dòng xác nhận đã chuẩn hóa. Dòng được sắp theo ObjectId và SKU, các trường được ghi theo thứ tự cố định. Backend chuẩn hóa điện thoại Việt Nam về dạng đầu `0`, khoảng trắng và Unicode NFC trong địa chỉ, cùng SKU theo quy tắc catalog. Nội dung nghiệp vụ đổi thì fingerprint đổi. Hai Customer dùng cùng khóa vẫn có đơn riêng do index giới hạn theo `userId`.
+Fingerprint SHA-256 băm địa chỉ và toàn bộ dòng xác nhận đã chuẩn hóa. Dòng được sắp theo ObjectId và SKU, các trường được ghi theo thứ tự cố định. Backend chuẩn hóa điện thoại Việt Nam về dạng đầu `0`, khoảng trắng và Unicode NFC trong địa chỉ, cùng SKU theo quy tắc catalog. Nội dung nghiệp vụ đổi thì fingerprint đổi. Hai Customer dùng cùng khóa vẫn có đơn riêng do index giới hạn theo `userId`. Sau checkout, quản lý trạng thái và hủy dùng ID của đơn, kiểm tra phiên bản riêng và dùng chung transaction manager. [Quản lý đơn và hoàn tồn](order-lifecycle.md)
 
 - `TransientTransactionError` cho phép chạy lại từ đầu, tối đa 5 lần thử. Mỗi lần bắt đầu bằng tra cứu đơn theo khóa và xác nhận lại giỏ, giá, tồn kho. Lỗi nghiệp vụ trả trực tiếp.
 - `UnknownTransactionCommitResult` chỉ retry commit trên cùng transaction, tối đa 3 lần gọi commit ở tầng ứng dụng. Nếu kết quả vẫn chưa rõ, backend đọc đơn bằng primary và majority bên ngoài transaction. Nếu chưa xác định được kết quả, trả `503 CHECKOUT_COMMIT_UNKNOWN` để client gửi lại cùng khóa và nội dung.

@@ -25,11 +25,7 @@ class CheckoutDatabase {
 	}
 
 	void requireAvailable() {
-		Document hello = mongo.executeCommand(new Document("hello", 1), ReadPreference.primary());
-		if (hello.getString("setName") == null || !Boolean.TRUE.equals(hello.getBoolean("isWritablePrimary"))) {
-			throw new CheckoutUnavailableException("TRANSACTION_UNAVAILABLE",
-					"Đặt hàng cần MongoDB replica set có nút PRIMARY.");
-		}
+		OrderTransactions.requirePrimary(mongo, "Đặt hàng cần MongoDB replica set có nút PRIMARY.");
 		if (!hasUniqueIndex("carts", new Document("userId", 1), null)
 				|| !hasUniqueIndex(ORDERS, new Document("orderCode", 1), null)
 				|| !hasUniqueIndex(ORDERS, new Document("userId", 1).append("idempotencyKey", 1),

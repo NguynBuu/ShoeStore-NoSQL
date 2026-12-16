@@ -9,9 +9,7 @@ import com.shoestore.backend.document.Product;
 import com.shoestore.backend.document.embedded.OrderItem;
 import com.shoestore.backend.dto.request.CheckoutRequest;
 import com.shoestore.backend.dto.response.CartItemResponse;
-import com.shoestore.backend.dto.response.OrderItemResponse;
 import com.shoestore.backend.dto.response.OrderResponse;
-import com.shoestore.backend.dto.response.ShippingAddressResponse;
 import com.shoestore.backend.enums.OrderStatus;
 import com.shoestore.backend.enums.PaymentMethod;
 import com.shoestore.backend.exception.BadRequestException;
@@ -40,7 +38,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class OrderService {
 	private static final Pattern KEY = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}");
-	private static final int TRANSACTION_ATTEMPTS = 5;
 	private final CartRepository carts;
 	private final CartService cartService;
 	private final CheckoutDatabase checkoutDatabase;
@@ -66,20 +63,23 @@ public class OrderService {
 		CheckoutConfirmation confirmation = CheckoutConfirmation.from(request);
 		checkoutDatabase.requireAvailable();
 
-		for (int attempt = 1; attempt <= TRANSACTION_ATTEMPTS; attempt++) {
+		for (int attempt = 1; attempt <= OrderTransactions.ATTEMPTS; attempt++) {
 			try {
 				return Objects.requireNonNull(transactions.execute(status -> place(userId, key, confirmation)));
 			} catch (RuntimeException ex) {
-				if (hasLabel(ex, MongoException.UNKNOWN_TRANSACTION_COMMIT_RESULT_LABEL)) {
+				if (OrderTransactions.hasLabel(ex, MongoException.UNKNOWN_TRANSACTION_COMMIT_RESULT_LABEL)) {
 					return reconcileUnknownCommit(userId, key, confirmation);
 				}
 				if (ex instanceof DuplicateKeyException) {
 					Order existing = checkoutDatabase.findCommitted(userId, key);
 					if (existing != null) return replay(existing, confirmation);
-				} else if (!hasLabel(ex, MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
+				} else if (!OrderTransactions.hasLabel(ex, MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
 					throw ex;
 				}
-				if (attempt < TRANSACTION_ATTEMPTS) pauseBeforeRetry(attempt);
+				if (attempt < OrderTransactions.ATTEMPTS) {
+					OrderTransactions.pauseBeforeRetry(attempt,
+							"Đặt hàng bị gián đoạn. Vui lòng gửi lại cùng nội dung và khóa đặt hàng.");
+				}
 			}
 		}
 		throw new CheckoutUnavailableException("TRANSACTION_RETRY_REQUIRED",
@@ -116,7 +116,7 @@ public class OrderService {
 		for (OrderItem line : order.getItems()) decrement(products.get(line.getProductId()), line);
 		cartService.clearConfirmed(cart, userId);
 		checkoutDatabase.insert(order);
-		return new CheckoutResult(response(order), false);
+		return new CheckoutResult(OrderResponses.basic(order), false);
 	}
 
 	private void verifyItems(Cart cart, CheckoutConfirmation confirmation) {
@@ -205,36 +205,7 @@ public class OrderService {
 		if (!confirmation.fingerprint().equals(order.getRequestFingerprint())) {
 			throw new ConflictException("IDEMPOTENCY_CONFLICT", "Khóa đặt hàng đã được sử dụng với nội dung khác.");
 		}
-		return new CheckoutResult(response(order), true);
-	}
-
-	private boolean hasLabel(Throwable error, String label) {
-		for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-			if (cause instanceof MongoException mongoError && mongoError.hasErrorLabel(label)) return true;
-		}
-		return false;
-	}
-
-	private void pauseBeforeRetry(int attempt) {
-		try {
-			Thread.sleep(15L * attempt);
-		} catch (InterruptedException ex) {
-			Thread.currentThread().interrupt();
-			throw new CheckoutUnavailableException("TRANSACTION_RETRY_REQUIRED",
-					"Đặt hàng bị gián đoạn. Vui lòng gửi lại cùng nội dung và khóa đặt hàng.");
-		}
-	}
-
-	private OrderResponse response(Order order) {
-		var items = order.getItems().stream().map(item -> new OrderItemResponse(item.getProductId().toHexString(),
-				item.getSku(), item.getProductName(), item.getImage(), item.getSize(), item.getColor(),
-				item.getUnitPrice(), item.getQuantity(), item.getTotalPrice())).toList();
-		var address = order.getShippingAddress();
-		var shipping = new ShippingAddressResponse(address.getRecipientName(), address.getPhone(),
-				address.getAddress(), address.getProvince(), address.getNote());
-		return new OrderResponse(order.getId().toHexString(), order.getOrderCode(), items, shipping, order.getSubtotal(),
-				order.getShippingFee(), order.getTotalAmount(), order.getPaymentMethod(), order.getStatus(),
-				order.getCreatedAt(), order.getUpdatedAt());
+		return new CheckoutResult(OrderResponses.basic(order), true);
 	}
 
 	public record CheckoutResult(OrderResponse order, boolean replayed) {

@@ -5489,6 +5489,2020 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Customer Orders",
+      "description": "Chạy sau nhóm Checkout trên checkoutBaseUrl. Dùng đơn PENDING vừa tạo để kiểm tra lịch sử, quyền truy cập và hủy.",
+      "item": [
+        {
+          "name": "Chi tiết đơn của Customer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me/{{checkoutOrderId}}",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me",
+                "{{checkoutOrderId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body._id === pm.environment.get('checkoutOrderId') && body.status === 'PENDING' && body.items[0].totalPrice === 250000 && !('customer' in body) && !('requestFingerprint' in body))) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('ordersCustomerCode', body.orderCode);",
+                  "pm.environment.set('ordersLocalDate', new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(body.createdAt)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử lọc mã đơn, trạng thái và phân trang",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me?q={{ordersCustomerCode}}&status=PENDING&page=1&size=1",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{ordersCustomerCode}}"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.page.page === 1 && body.page.size === 1 && body.page.totalElements === 1 && body.total === 1 && body.counts.PENDING === 1 && body.counts.CANCELLED === 0 && body.page.content[0]._id === pm.environment.get('checkoutOrderId'))) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm kiếm ký tự regex theo nghĩa đen",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me?q=%2E%2A",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ".*"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.total === 0 && body.page.content.length === 0)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest bị từ chối xem chi tiết đơn",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me/{{checkoutOrderId}}",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me",
+                "{{checkoutOrderId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"UNAUTHORIZED\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin bị từ chối dùng lịch sử Customer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"FORBIDDEN\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hủy với lý do rỗng",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me/{{checkoutOrderId}}/cancel",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me",
+                "{{checkoutOrderId}}",
+                "cancel"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \" \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"reason\":\" \"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"VALIDATION_ERROR\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer hủy đơn PENDING",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me/{{checkoutOrderId}}/cancel",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me",
+                "{{checkoutOrderId}}",
+                "cancel"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Không còn nhu cầu mua hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"reason\":\"Không còn nhu cầu mua hàng\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CANCELLED' && body.cancelledAt === body.updatedAt && body.cancelReason === 'Không còn nhu cầu mua hàng')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi lại yêu cầu hủy đơn",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders/me/{{checkoutOrderId}}/cancel",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "me",
+                "{{checkoutOrderId}}",
+                "cancel"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Lý do gửi lại\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"reason\":\"Lý do gửi lại\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CANCELLED' && body.cancelReason === 'Không còn nhu cầu mua hàng')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin Orders",
+      "description": "Chạy sau nhóm Customer Orders trên cùng fixture. Tạo hai đơn mới để kiểm chứng luồng hoàn thành và hủy.",
+      "item": [
+        {
+          "name": "Guest bị từ chối danh sách Admin",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"UNAUTHORIZED\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer bị từ chối danh sách Admin",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"FORBIDDEN\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin lọc ngày, trạng thái, mã đơn và phân trang",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders?q={{ordersCustomerCode}}&status=CANCELLED&from={{ordersLocalDate}}&to={{ordersLocalDate}}&page=1&size=1",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{ordersCustomerCode}}"
+                },
+                {
+                  "key": "status",
+                  "value": "CANCELLED"
+                },
+                {
+                  "key": "from",
+                  "value": "{{ordersLocalDate}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{ordersLocalDate}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.counts.CANCELLED === 1 && body.total === 1 && body.page.totalElements === 1 && body.page.content[0].status === 'CANCELLED' && !!body.page.content[0].customer.fullName)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin xem snapshot và thông tin Customer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{checkoutOrderId}}",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{checkoutOrderId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(!!body.customer.email && body.status === 'CANCELLED' && body.items[0].quantity === 2 && !JSON.stringify(body).includes('passwordHash'))) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm dòng giỏ cho đơn forward",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/cart/items",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "cart",
+                "items"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{checkoutProductId}}\",\n  \"sku\": \"{{checkoutSku}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":1};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.totalQuantity === 1)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo đơn forward",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}-forward"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Lifecycle Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 1,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Lifecycle Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":1,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'PENDING' && body.totalAmount === 155000)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('ordersForwardId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Từ chối bỏ qua CONFIRMED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"SHIPPING\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"INVALID_ORDER_TRANSITION\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin xác nhận đơn",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CONFIRMED\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CONFIRMED' && !body.completedAt)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi lại trạng thái đã xác nhận",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CONFIRMED\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CONFIRMED')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin chuyển sang giao hàng",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"SHIPPING\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'SHIPPING')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Từ chối hủy đơn đang giao",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CANCELLED\",\"reason\":\"Test\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.code === \"INVALID_ORDER_TRANSITION\")) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin hoàn thành đơn",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersForwardId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersForwardId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"COMPLETED\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'COMPLETED' && body.completedAt === body.updatedAt && !body.cancelledAt)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm dòng giỏ cho đơn cancel",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/cart/items",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "cart",
+                "items"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{checkoutProductId}}\",\n  \"sku\": \"{{checkoutSku}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":1};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.totalQuantity === 1)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo đơn cancel",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/orders",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutCustomerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}-cancel"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"recipientName\": \"Lifecycle Postman\",\n    \"phone\": \"0901234567\",\n    \"address\": \"12 Đường Mẫu\",\n    \"province\": \"Đà Nẵng\"\n  },\n  \"expectedItems\": [\n    {\n      \"productId\": \"{{checkoutProductId}}\",\n      \"sku\": \"{{checkoutSku}}\",\n      \"quantity\": 1,\n      \"unitPrice\": 125000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"shippingAddress\":{\"recipientName\":\"Lifecycle Postman\",\"phone\":\"0901234567\",\"address\":\"12 Đường Mẫu\",\"province\":\"Đà Nẵng\"},\"expectedItems\":[{\"productId\":\"{{checkoutProductId}}\",\"sku\":\"{{checkoutSku}}\",\"quantity\":1,\"unitPrice\":125000}]};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'PENDING' && body.totalAmount === 155000)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });",
+                  "pm.environment.set('ordersCancelId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin xác nhận đơn sẽ hủy",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersCancelId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersCancelId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CONFIRMED\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CONFIRMED')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin hủy đơn CONFIRMED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersCancelId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersCancelId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"Không còn nhu cầu mua hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CANCELLED\",\"reason\":\"Không còn nhu cầu mua hàng\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CANCELLED' && body.cancelReason === 'Không còn nhu cầu mua hàng' && body.cancelledAt === body.updatedAt)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin gửi lại yêu cầu hủy",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/orders/{{ordersCancelId}}/status",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{ordersCancelId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"Không còn nhu cầu mua hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const payload = {\"status\":\"CANCELLED\",\"reason\":\"Không còn nhu cầu mua hàng\"};",
+                  "const resolve = value => {",
+                  "    if (typeof value === 'string' && /^\\{\\{\\w+\\}\\}$/.test(value)) return pm.variables.get(value.slice(2, -2));",
+                  "    if (Array.isArray(value)) return value.map(resolve);",
+                  "    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, resolve(field)]));",
+                  "    return value;",
+                  "};",
+                  "pm.request.body.update(JSON.stringify(resolve(payload)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.status === 'CANCELLED')) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tồn kho sau các lệnh hủy",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{checkoutBaseUrl}}/admin/products/{{checkoutProductId}}",
+              "host": [
+                "{{checkoutBaseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products",
+                "{{checkoutProductId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{checkoutAdminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const endpoint = pm.environment.get('checkoutBaseUrl');",
+                  "const official = pm.environment.get('baseUrl');",
+                  "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1):[0-9]+\\/api$/.test(endpoint || '') || endpoint === official) {",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "try {",
+                  "    const health = await pm.sendRequest({url: endpoint + '/health', method: 'GET'});",
+                  "    const state = health.json();",
+                  "    if (health.code !== 200 || state.status !== 'UP' || !/^ShoeStore_test(?:_[a-f0-9]{32})?$/.test(state.database || '')) {",
+                  "        pm.execution.skipRequest();",
+                  "    }",
+                  "} catch (error) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Nội dung phản hồi\", () => { if (!(body.variants[0].stock === 3)) throw new Error(\"Kết quả không đúng kỳ vọng.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

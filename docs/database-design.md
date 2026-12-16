@@ -140,4 +140,12 @@ Index partial bỏ qua 32 đơn seed thiếu khóa. Manifest duy trì unique ind
 
 `carts.items` chỉ chứa định danh và số lượng để backend đọc lại catalog. `orders.items` và `orders.shippingAddress` giữ snapshot tại thời điểm mua. Tên, giá và dữ liệu tài khoản chỉnh sửa về sau không làm thay đổi snapshot. [Dữ liệu kiểm thử transaction](checkout-transaction.md)
 
-Giai đoạn quản lý đơn tiếp theo kiểm thử hoàn tồn và cập nhật đơn trong cùng transaction. Unique index trên bộ `reviews(userId, productId, orderId)` thuộc giai đoạn đánh giá. Aggregation doanh thu lọc COMPLETED theo `completedAt`.
+## Quản lý đơn và hoàn tồn
+
+Danh sách và bộ đếm chạy ở MongoDB với `$match`, `$group`, `$sort`, `$skip`, `$limit` và `$lookup` có projection riêng cho Admin. API quản lý đơn dùng snapshot đang lưu. Bảng trạng thái hiện tại và mốc hoàn thành/hủy dùng các trường đã có trên `orders`.
+
+Chuyển trạng thái đối chiếu `_id`, `status` và `updatedAt`. Giới hạn thêm `userId` cho Customer. Hủy thực hiện cập nhật có điều kiện rồi dùng `$elemMatch` với đúng SKU và biên Int32 để cộng `variants.$.stock` trong cùng transaction. Phiên bản sản phẩm tiến lên cùng thao tác hoàn tồn để tương thích với Admin sửa catalog, sửa tồn kho và checkout. Giữ nguyên snapshot, giá, ảnh và trạng thái bán. [Kết quả thực nghiệm](order-lifecycle.md)
+
+Đối chiếu seed cho thấy 32 đơn có 92 dòng dùng đúng cặp productId–SKU, không có cặp trùng trong một đơn và mọi số lượng đều là Int32 dương. Có 9 dòng tham chiếu sản phẩm hoặc biến thể ngừng bán và 6 dòng có số lượng mua cao hơn tồn hiện tại. Seed cung cấp snapshot tồn hiện tại, không có nhật ký biến động để suy ra lần trừ tồn lịch sử. Các ca ghi đặt/hủy đơn dùng đơn mới trên database test riêng với tồn trước và sau đã biết.
+
+Unique index trên bộ `reviews(userId, productId, orderId)` thuộc giai đoạn đánh giá. Aggregation doanh thu lọc COMPLETED theo `completedAt`.

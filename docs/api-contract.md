@@ -1,6 +1,6 @@
 # Hợp đồng REST API
 
-Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng, quản trị catalog và giỏ hàng đã triển khai. Các mục đơn hàng, đánh giá và báo cáo mô tả hợp đồng dự kiến.
+Base URL local là `http://localhost:8080/api`. Các đường dẫn trong bảng tương đối với base URL này. Health check, catalog công khai, xác thực, hồ sơ, quản lý khách hàng, quản trị catalog, giỏ hàng, checkout và quản lý đơn đã triển khai. Các mục đánh giá và báo cáo mô tả hợp đồng dự kiến.
 
 ## Health check
 
@@ -194,18 +194,25 @@ Lần tạo trả `201 Created`. Replay cùng khóa và nội dung chuẩn hóa 
 
 Tồn kho bằng 0 khi checkout cũng trả `INSUFFICIENT_STOCK`. Dữ liệu tổng tiền, chủ tài khoản, mã đơn và trạng thái do backend quyết định. Giá hoặc giỏ thay đổi yêu cầu khách xác nhận lại. [Điều kiện transaction và retry](checkout-transaction.md)
 
-## Quản lý đơn hàng dự kiến
+## Quản lý đơn hàng đã triển khai
 
-`Order` gồm mã, trạng thái, phương thức COD, các dòng snapshot, địa chỉ nhận, tổng tiền và mốc thời gian theo cấu trúc orders. DTO Admin có thể kèm thông tin Customer.
+Các endpoint trả snapshot đã lưu trong đơn, gồm `_id,orderCode,items,shippingAddress,subtotal,shippingFee,totalAmount,paymentMethod,status,createdAt,updatedAt,completedAt,cancelledAt,cancelReason`. Admin nhận thêm `customer` với `_id,fullName,email,phone` nếu tìm thấy tài khoản. Dữ liệu dùng để kiểm tra gửi lặp của checkout được giữ nội bộ. `POST /orders` tiếp tục trả cấu trúc checkout giai đoạn 06.
 
 | Method và endpoint | Quyền | Request | Response |
 | --- | --- | --- | --- |
-| GET `/orders/me`, `/orders/me/{id}` | C | `q,status,page,size` hoặc ID | Page Order và bộ đếm trạng thái, hoặc chi tiết đơn của chính mình kèm thông tin đánh giá |
-| POST `/orders/me/{id}/cancel` | C | `{reason}`, áp dụng cho đơn PENDING của mình | Order CANCELLED |
-| GET `/admin/orders`, `/admin/orders/{id}` | M | `q,status,from,to,page,size` hoặc ID | Page Order và bộ đếm, hoặc chi tiết Order |
-| PATCH `/admin/orders/{id}/status` | M | `{status,reason?}`, lý do bắt buộc khi hủy | Order sau chuyển trạng thái |
+| GET `/orders/me` | C | `q,status,page,size` | `200` với `{page,counts,total}` |
+| GET `/orders/me/{id}` | C | ObjectId của đơn của mình | `200` với Order |
+| POST `/orders/me/{id}/cancel` | C | `{reason}`, áp dụng cho đơn PENDING của mình | `200` với Order CANCELLED |
+| GET `/admin/orders` | M | `q,status,from,to,page,size` | `200` với `{page,counts,total}` |
+| GET `/admin/orders/{id}` | M | ObjectId của đơn | `200` với Order và `customer` |
+| PATCH `/admin/orders/{id}/status` | M | `{status,reason?}`, lý do bắt buộc khi hủy | `200` với Order và `customer` |
 
-Thao tác hủy đơn sẽ đối chiếu trạng thái và cập nhật đơn cùng tồn kho trong một transaction.
+- `q` dài tối đa 128 ký tự, tìm theo chuỗi con dạng literal, không phân biệt hoa thường. Customer tìm theo mã đơn. Admin còn tìm theo người nhận và tên, email hoặc điện thoại của Customer. `from` và `to` là ngày `YYYY-MM-DD` theo `Asia/Ho_Chi_Minh`. Mỗi biên nhận riêng. `from` bao gồm đầu ngày, `to` bao gồm cả ngày bằng điều kiện nhỏ hơn đầu ngày kế tiếp.
+- `page` bắt đầu từ 1, mặc định `size` là 5 cho Customer và 8 cho Admin, tối đa 100. Sắp xếp theo `createdAt` giảm dần rồi `_id` giảm dần. `counts` luôn có đủ năm trạng thái và `total` là tổng của các bộ đếm. Cả hai áp dụng phạm vi quyền, từ khóa và ngày, rồi bỏ qua tab `status` và phân trang. Riêng `page.totalElements` áp dụng cả `status`.
+- Khi hủy, `reason` phải có nội dung và tối đa 500 ký tự. Yêu cầu hủy lại đơn đã CANCELLED trả `200` với lý do và mốc hủy ban đầu. Admin gửi chính trạng thái đang lưu cũng nhận `200` nếu yêu cầu hợp lệ.
+- Lỗi đầu vào trả `400 VALIDATION_ERROR`, chưa xác thực trả `401`, sai vai trò trả `403`. Đơn không tồn tại hoặc thuộc Customer khác trả `404 NOT_FOUND`.
+- Trạng thái đích không hợp lệ trả `409 INVALID_ORDER_TRANSITION`. Phiên bản đổi ngay trước lúc ghi ngoài transaction trả `409 ORDER_CHANGED`. Biến thể thiếu hoặc không thể hoàn tồn trả `409 ORDER_RESTOCK_UNAVAILABLE`.
+- Lệnh hủy mới trên Standalone trả `503 TRANSACTION_UNAVAILABLE`. `503 TRANSACTION_RETRY_REQUIRED` hoặc `ORDER_CANCEL_COMMIT_UNKNOWN` yêu cầu đọc lại đơn rồi gửi lại nếu còn cần. Thông tin đã đánh giá sẽ bổ sung ở giai đoạn 08. [Luồng quản lý đơn và hoàn tồn](order-lifecycle.md)
 
 ## Đánh giá và báo cáo
 
