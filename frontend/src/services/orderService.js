@@ -1,3 +1,4 @@
+import { adminList, adminRequest } from './adminApi';
 import { PHONE_RE } from '@/utils/validation';
 import { apiQuery, apiRequest } from './apiClient';
 
@@ -26,5 +27,19 @@ export const orderService = {
   },
   cancelMine(id, reason) {
     return apiRequest('/orders/me/' + encodeURIComponent(id) + '/cancel', { method: 'POST', auth: true, body: { reason } });
+  },
+  async adminList(query, signal) {
+    const result = await adminList('/orders', { size: 8, ...query }, signal);
+    return { ...result, page: { ...result.page, content: result.page.content.map((o) => ({
+      ...o, customerName: o.customer?.fullName, customerEmail: o.customer?.email,
+      itemCount: o.items.reduce((sum, item) => sum + item.quantity, 0),
+    })) } };
+  },
+  async adminGet(id, signal) {
+    const { customer, ...order } = await adminRequest('/orders/' + encodeURIComponent(id), { signal });
+    return { order, customer };
+  },
+  updateStatus(id, status, reason) {
+    return adminRequest('/orders/' + encodeURIComponent(id) + '/status', { method: 'PATCH', body: { status, reason } });
   },
 };

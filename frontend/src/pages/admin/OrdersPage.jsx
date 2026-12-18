@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Eye, ShoppingCart, X } from 'lucide-react';
 import { ORDER_STATUS, ORDER_STATUS_ORDER } from '@/constants';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
-import { orderService } from '@/services/orderService.mock';
+import { orderService } from '@/services/orderService';
 import { formatDateTime, formatVND } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import DataTable from '@/components/ui/DataTable';
@@ -20,7 +20,10 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState('');
   const [range, setRange] = useState({ preset: 'custom' });
   const [page, setPage] = useState(1);
-  const { data, loading, error, reload } = useAsync(() => orderService.adminList({ q: dq, status, from: range.from, to: range.to, page }), [dq, status, range.from, range.to, page]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.adminList({ q: dq, status, from: range.from, to: range.to, page }, signal), [dq, status, range.from, range.to, page]);
+  useEffect(() => {
+    if (data?.page && page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages));
+  }, [data?.page, page]);
 
   const columns = [
     {
@@ -53,7 +56,7 @@ export default function AdminOrdersPage() {
       align: 'right',
       render: (o) => (
         <div className="flex items-center justify-end gap-1.5">
-          <OrderActions order={o} compact />
+          <OrderActions order={o} compact onChanged={reload} />
           <Link to={`/admin/orders/${o._id}`} className="btn btn-ghost btn-sm btn-icon" aria-label="Xem chi tiết" title="Xem chi tiết">
             <Eye size={15} />
           </Link>
@@ -79,7 +82,7 @@ export default function AdminOrdersPage() {
           <span className="text-[13px] text-muted">Ngày đặt:</span>
           <DateRangeFilter presets={false} {...range} onChange={(v) => { setRange(v); setPage(1); }} />
           {(range.from || range.to) && (
-            <button onClick={() => setRange({ preset: 'custom' })} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
+            <button onClick={() => { setRange({ preset: 'custom' }); setPage(1); }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
               <X size={13} /> Xóa ngày
             </button>
           )}

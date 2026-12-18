@@ -3,16 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { AlertCircle, ArrowLeft, ImagePlus, Link2, PackagePlus, Plus, Sparkles, Star, Trash2, Wand2, X } from 'lucide-react';
 import { COLOR_SWATCH, EU_SIZES, GENDER_LABEL } from '@/constants';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
-import { productService, validateProductPayload } from '@/services/productService.mock';
-import { categoryService } from '@/services/categoryService.mock';
-import { ApiError } from '@/services/http';
+import { productService, validProductImage, validateProductPayload } from '@/services/productService';
+import { categoryService } from '@/services/categoryService';
 import { useToast } from '@/context/ToastContext';
-import { cn, normalize, resolveImage } from '@/utils/format';
+import { cn, normalize, handleImageError, resolveImage } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import Button from '@/components/ui/Button';
 import { FormField, SelectField, Switch, TextareaField, TextField } from '@/components/ui/Field';
 import ColorSwatch from '@/components/ui/ColorSwatch';
-import { EmptyState, PageLoader } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 const ATTR_TEMPLATES = {
   Sneaker: ['Kiểu cổ giày', 'Chất liệu đế', 'Phong cách'],
   'Giày thể thao': ['Công nghệ đệm', 'Chất liệu đế', 'Loại hoạt động', 'Độ chênh gót – mũi'],
@@ -41,22 +40,16 @@ function suggestSku(brand, name, color, size) {
   return `${b}-${m}-${c}-${size || '00'}`;
 }
 
-async function fileToDataUrl(file, max = 900) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, max / Math.max(img.width, img.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.82);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+function attributeValue(attribute) {
+  const value = attribute.value.trim();
+  const original = attribute.originalValue;
+  if (original !== undefined && (typeof original === 'object' ? JSON.stringify(original) : String(original)) === value) return original;
+  if (typeof original === 'number' && Number.isFinite(Number(value))) return Number(value);
+  if (typeof original === 'boolean' && /^(true|false)$/.test(value)) return value === 'true';
+  return value;
 }
+
+const SIZE_OPTIONS = Array.from({ length: 23 }, (_, i) => 35 + i / 2);
 
 const EMPTY = { name: '', categoryId: '', brand: '', gender: '', price: '', description: '', status: 'ACTIVE', images: [], attributes: [], variants: [] };
 
@@ -84,9 +77,9 @@ export default function ProductFormPage() {
   useDocumentTitle(isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm');
   const navigate = useNavigate();
   const toast = useToast();
-  const existing = useAsync(() => (id ? productService.adminGet(id) : Promise.resolve(null)), [id]);
-  const categories = useAsync(() => categoryService.adminAll(), []);
-  const brands = useAsync(() => productService.brands(), []);
+  const existing = useAsync((signal) => (id ? productService.adminGet(id, signal) : Promise.resolve(null)), [id]);
+  const categories = useAsync((signal) => categoryService.adminAll(signal), []);
+  const brands = useAsync((signal) => productService.brands(signal), []);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -94,7 +87,6 @@ export default function ProductFormPage() {
   const [imageError, setImageError] = useState('');
   const [gen, setGen] = useState({ open: false, colors: '', from: '36', to: '40', stock: '10' });
   const initialized = useRef(false);
-  const fileRef = useRef(null);
 
   useEffect(() => {
     const p = existing.data?.product;
@@ -106,10 +98,10 @@ export default function ProductFormPage() {
       brand: p.brand,
       gender: p.gender,
       price: String(p.price),
-      description: p.description,
+      description: p.description ?? '',
       status: p.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE',
-      images: [...p.images],
-      attributes: Object.entries(p.attributes).map(([name, value]) => ({ key: uid(), name, value })),
+      images: [...(p.images ?? [])],
+      attributes: Object.entries(p.attributes ?? {}).map(([name, value]) => ({ key: uid(), name, value: typeof value === 'object' ? JSON.stringify(value) : String(value), originalValue: value })),
       variants: p.variants.map((v) => ({ key: uid(), sku: v.sku, size: String(v.size), color: v.color, stock: String(v.stock), status: v.status })),
     });
   }, [existing.data]);
@@ -133,8 +125,8 @@ export default function ProductFormPage() {
     description: form.description,
     status: form.status,
     images: form.images,
-    attributes: Object.fromEntries(form.attributes.filter((a) => a.name.trim()).map((a) => [a.name.trim(), a.value.trim()])),
-    variants: form.variants.map((v) => ({ sku: v.sku, size: Number(v.size), color: v.color, stock: v.stock.trim() === '' ? NaN : Number(v.stock), status: v.status })),
+    attributes: Object.fromEntries(form.attributes.filter((a) => a.name.trim()).map((a) => [a.name.trim(), attributeValue(a)])),
+    variants: form.variants.map((v) => ({ sku: v.sku.trim().toUpperCase(), size: Number(v.size), color: v.color.trim(), stock: v.stock.trim() === '' ? NaN : Number(v.stock), status: v.status })),
   });
 
   const validateAttributes = () => {
@@ -146,7 +138,7 @@ export default function ProductFormPage() {
 
   const save = async () => {
     const payload = toPayload();
-    const errs = validateProductPayload(payload, id, false);
+    const errs = validateProductPayload(payload);
     const attrErr = validateAttributes();
     if (attrErr) errs.attributes = attrErr;
     setErrors(errs);
@@ -161,42 +153,17 @@ export default function ProductFormPage() {
       navigate('/admin/products');
     } catch (err) {
       const a = err;
-      if (a.fieldErrors) setErrors(a.fieldErrors);
+      if (a.fieldErrors) setErrors(Object.fromEntries(Object.entries(a.fieldErrors).map(([key, value]) => [key.replace(/\[(\d+)\]/g, '.$1'), value])));
       toast.error('Không thể lưu sản phẩm', a.message);
     } finally {
       setSaving(false);
     }
   };
 
-  const addFiles = async (files) => {
-    if (!files?.length) return;
-    setImageError('');
-    const out = [];
-    for (const f of Array.from(files)) {
-      if (!f.type.startsWith('image/')) {
-        setImageError(`“${f.name}” không phải tệp hình ảnh`);
-        continue;
-      }
-      if (f.size > 5 * 1024 * 1024) {
-        setImageError(`“${f.name}” vượt quá 5MB`);
-        continue;
-      }
-      try {
-        out.push(await fileToDataUrl(f));
-      } catch {
-        setImageError(`Không thể đọc tệp “${f.name}”`);
-      }
-    }
-    if (out.length) {
-      patch({ images: [...form.images, ...out] });
-      clearErr('images');
-    }
-    if (fileRef.current) fileRef.current.value = '';
-  };
-
   const addUrl = () => {
     const u = imageUrl.trim();
-    if (!/^(https?:\/\/|\/)\S+$/i.test(u)) return setImageError('URL hình ảnh không hợp lệ (bắt đầu bằng http(s):// hoặc /)');
+    if (!validProductImage(u)) return setImageError('Đường dẫn ảnh không hợp lệ. Dùng /uploads/products/, /images/ hoặc http(s).');
+    if (form.images.length >= 24) return setImageError('Tối đa 24 ảnh.');
     if (form.images.includes(u)) return setImageError('Hình ảnh này đã được thêm');
     patch({ images: [...form.images, u] });
     setImageUrl('');
@@ -227,18 +194,23 @@ export default function ProductFormPage() {
     colors.forEach((c) => {
       for (let s = from; s <= to; s++) {
         if (existingCombos.has(`${s}-${normalize(c)}`)) continue;
+        existingCombos.add(`${s}-${normalize(c)}`);
         rows.push({ key: uid(), sku: suggestSku(form.brand, form.name, c, String(s)), size: String(s), color: c, stock: gen.stock || '0', status: 'ACTIVE' });
       }
     });
     patch({ variants: [...form.variants, ...rows] });
     setGen((g) => ({ ...g, open: false, colors: '' }));
     clearErr('variants');
-    toast.success(`Đã tạo ${rows.length} biến thể`);
+    toast.success(`Đã thêm ${rows.length} dòng biến thể, lưu để áp dụng.`);
   };
 
   if (isEdit && existing.loading && !existing.data) return <PageLoader label="Đang tải sản phẩm…" />;
+  if (isEdit && existing.error && existing.error.status !== 404) return <ErrorState message={existing.error.message} onRetry={existing.reload} />;
   if (isEdit && existing.error)
     return <EmptyState title="Không tìm thấy sản phẩm" description={existing.error.message} action={<Link to="/admin/products" className="btn btn-primary">Về danh sách</Link>} />;
+
+  if (categories.error || brands.error) return <ErrorState message={(categories.error || brands.error).message} onRetry={() => { categories.reload(); brands.reload(); }} />;
+  if (categories.loading || brands.loading) return <PageLoader />;
 
   const errorCount = Object.keys(errors).length;
   const totalStock = form.variants.reduce((s, v) => s + (Number(v.stock) || 0), 0);
@@ -256,7 +228,7 @@ export default function ProductFormPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Tên sản phẩm" required className="sm:col-span-2" value={form.name} maxLength={120} onChange={(e) => { patch({ name: e.target.value }); clearErr('name'); }} error={errors.name} placeholder="VD: Nike Air Force 1 '07" />
               <SelectField label="Danh mục" required value={form.categoryId} onChange={(e) => { patch({ categoryId: e.target.value }); clearErr('categoryId'); }} error={errors.categoryId} placeholder="Chọn danh mục" options={(categories.data ?? []).map((c) => ({ value: c._id, label: c.status === 'ACTIVE' ? c.name : `${c.name} (đang ẩn)` }))} />
-              <TextField label="Thương hiệu" required list="brand-list" value={form.brand} onChange={(e) => { patch({ brand: e.target.value }); clearErr('brand'); }} error={errors.brand} placeholder="VD: Nike" />
+              <TextField label="Thương hiệu" required maxLength={80} list="brand-list" value={form.brand} onChange={(e) => { patch({ brand: e.target.value }); clearErr('brand'); }} error={errors.brand} placeholder="VD: Nike" />
               <datalist id="brand-list">{brands.data?.map((b) => <option key={b} value={b} />)}</datalist>
               <SelectField label="Giới tính" required value={form.gender} onChange={(e) => { patch({ gender: e.target.value }); clearErr('gender'); }} error={errors.gender} placeholder="Chọn giới tính" options={['MALE', 'FEMALE', 'UNISEX'].map((g) => ({ value: g, label: GENDER_LABEL[g] }))} />
               <TextField
@@ -270,7 +242,7 @@ export default function ProductFormPage() {
                 right={<span className="pr-2 text-sm text-muted">₫</span>}
                 hint="Tất cả biến thể dùng chung giá bán này."
               />
-              <TextareaField label="Mô tả sản phẩm" required className="sm:col-span-2" rows={5} maxLength={1500} showCount value={form.description} onChange={(e) => { patch({ description: e.target.value }); clearErr('description'); }} error={errors.description} placeholder="Giới thiệu thiết kế, công nghệ và trải nghiệm khi mang…" />
+              <TextareaField label="Mô tả sản phẩm" className="sm:col-span-2" rows={5} maxLength={5000} showCount value={form.description} onChange={(e) => { patch({ description: e.target.value }); clearErr('description'); }} error={errors.description} placeholder="Giới thiệu thiết kế, công nghệ và trải nghiệm khi mang…" />
             </div>
           </Section>
 
@@ -326,7 +298,7 @@ export default function ProductFormPage() {
             id="variants"
             letter="D"
             title="Biến thể sản phẩm"
-            description={`${form.variants.length} biến thể · tổng tồn ${totalStock} · SKU phải duy nhất, không trùng cặp size – màu.`}
+            description={`${form.variants.length} biến thể · tổng tồn ${totalStock} · SKU phải duy nhất, không trùng cặp size – màu. Tồn kho SKU hiện có thay đổi tại trang tồn kho.`}
             action={
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="soft" icon={<Wand2 size={14} />} onClick={() => setGen((g) => ({ ...g, open: !g.open }))}>
@@ -377,7 +349,7 @@ export default function ProductFormPage() {
                         <tr key={v.key} className="align-top">
                           <td className="py-1.5 pr-2">
                             <div className="relative">
-                              <input className="input input-sm pr-9 font-mono text-xs uppercase" aria-label={`SKU biến thể ${i + 1}`} aria-invalid={!!e('sku') || undefined} value={v.sku} onChange={(ev) => updateVariant(v.key, { sku: ev.target.value.toUpperCase() }, i)} placeholder="VD: NK-AF1-WHT-38" />
+                              <input className="input input-sm pr-9 font-mono text-xs uppercase" aria-label={`SKU biến thể ${i + 1}`} aria-invalid={!!e('sku') || undefined} maxLength={80} value={v.sku} onChange={(ev) => updateVariant(v.key, { sku: ev.target.value.toUpperCase() }, i)} placeholder="VD: NK-AF1-WHT-38" />
                               <button type="button" title="Tạo SKU tự động" aria-label="Tạo SKU tự động" onClick={() => updateVariant(v.key, { sku: suggestSku(form.brand, form.name, v.color, v.size) }, i)} className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-cream hover:text-primary">
                                 <Wand2 size={13} />
                               </button>
@@ -387,7 +359,7 @@ export default function ProductFormPage() {
                           <td className="py-1.5 pr-2">
                             <select className="input input-sm" aria-label={`Size biến thể ${i + 1}`} aria-invalid={!!e('size') || undefined} value={v.size} onChange={(ev) => updateVariant(v.key, { size: ev.target.value }, i)}>
                               <option value="">—</option>
-                              {EU_SIZES.map((s) => (
+                              {[...new Set([...SIZE_OPTIONS, ...(v.size ? [Number(v.size)] : [])])].sort((a, b) => a - b).map((s) => (
                                 <option key={s} value={s}>{s}</option>
                               ))}
                             </select>
@@ -396,12 +368,12 @@ export default function ProductFormPage() {
                           <td className="py-1.5 pr-2">
                             <div className="relative">
                               <span className="absolute top-1/2 left-2.5 -translate-y-1/2"><ColorSwatch color={v.color} size={14} /></span>
-                              <input className="input input-sm pl-8" list="color-list" aria-label={`Màu biến thể ${i + 1}`} aria-invalid={!!e('color') || undefined} value={v.color} onChange={(ev) => updateVariant(v.key, { color: ev.target.value }, i)} placeholder="VD: Trắng" />
+                              <input className="input input-sm pl-8" list="color-list" aria-label={`Màu biến thể ${i + 1}`} aria-invalid={!!e('color') || undefined} maxLength={60} value={v.color} onChange={(ev) => updateVariant(v.key, { color: ev.target.value }, i)} placeholder="VD: Trắng" />
                             </div>
                             {e('color') && <p className="mt-1 text-xs text-danger">{e('color')}</p>}
                           </td>
                           <td className="py-1.5 pr-2">
-                            <input className="input input-sm text-right tabular-nums" inputMode="numeric" aria-label={`Tồn kho biến thể ${i + 1}`} aria-invalid={!!e('stock') || undefined} value={v.stock} onChange={(ev) => updateVariant(v.key, { stock: ev.target.value.replace(/[^\d-]/g, '') }, i)} />
+                            <input className="input input-sm text-right tabular-nums" inputMode="numeric" aria-label={`Tồn kho biến thể ${i + 1}`} aria-invalid={!!e('stock') || undefined} value={v.stock} disabled={!!existing.data?.product.variants.some((old) => old.sku.toUpperCase() === v.sku.trim().toUpperCase())} title="Tồn kho SKU hiện có được cập nhật ở trang tồn kho" onChange={(ev) => updateVariant(v.key, { stock: ev.target.value.replace(/[^\d-]/g, '') }, i)} />
                             {e('stock') && <p className="mt-1 text-xs text-danger">{e('stock')}</p>}
                           </td>
                           <td className="py-2.5 pr-2">
@@ -428,13 +400,13 @@ export default function ProductFormPage() {
             <Switch checked={form.status === 'ACTIVE'} onChange={(v) => { patch({ status: v ? 'ACTIVE' : 'INACTIVE' }); clearErr('variants'); }} label={form.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'} description="Sản phẩm đang bán cần ít nhất một biến thể hoạt động." />
           </section>
 
-          <Section letter="B" title="Hình ảnh sản phẩm" description="Ảnh đầu tiên là ảnh đại diện. Tải lên hoặc dán URL.">
+          <Section letter="B" title="Hình ảnh sản phẩm" description="Ảnh đầu tiên là ảnh đại diện. Nhập đường dẫn ảnh đã có.">
             <FormField error={errors.images || imageError}>
               {form.images.length > 0 && (
                 <div className="mb-3 grid grid-cols-3 gap-2">
                   {form.images.map((src, i) => (
                     <div key={src.slice(0, 64) + i} className={cn('group relative aspect-square overflow-hidden rounded-xl bg-cream ring-1', i === 0 ? 'ring-2 ring-primary' : 'ring-line')}>
-                      <img src={resolveImage(src)} alt={`Ảnh ${i + 1}`} className="h-full w-full object-cover" />
+                      <img onError={handleImageError} src={resolveImage(src)} alt={`Ảnh ${i + 1}`} className="h-full w-full object-cover" />
                       {i === 0 && <span className="absolute bottom-1 left-1 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-white">Đại diện</span>}
                       <div className="absolute inset-0 flex items-start justify-end gap-1 bg-black/0 p-1 opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100 focus-within:opacity-100">
                         {i > 0 && (
@@ -450,22 +422,15 @@ export default function ProductFormPage() {
                   ))}
                 </div>
               )}
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line px-4 py-6 text-center transition hover:border-primary hover:bg-mint/20"
-              >
+              <div className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line px-4 py-6 text-center">
                 <ImagePlus size={24} className="text-primary" />
-                <span className="text-sm font-semibold text-ink">Tải ảnh lên</span>
-                <span className="text-xs text-muted">Kéo thả hoặc bấm để chọn · JPG, PNG ≤ 5MB</span>
-              </button>
-              <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+                <span className="text-sm font-semibold text-ink">Ảnh có sẵn trên máy chủ</span>
+                <span className="text-xs text-muted">Nhập đường dẫn /uploads/products/… hoặc URL ảnh.</span>
+              </div>
               <div className="mt-3 flex gap-2">
                 <div className="relative flex-1">
                   <Link2 size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-                  <input className="input input-sm pl-9" placeholder="https://… hoặc /images/…" aria-label="URL hình ảnh" value={imageUrl} onChange={(e) => { setImageUrl(e.target.value); setImageError(''); }} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())} />
+                  <input className="input input-sm pl-9" placeholder="/uploads/products/…" aria-label="URL hình ảnh" value={imageUrl} onChange={(e) => { setImageUrl(e.target.value); setImageError(''); }} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())} />
                 </div>
                 <Button size="sm" variant="outline" onClick={addUrl} disabled={!imageUrl.trim()}>
                   Thêm

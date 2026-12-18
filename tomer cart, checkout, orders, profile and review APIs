@@ -1,0 +1,26 @@
+ docs/development-roadmap.md                        |   2 [32m+[m[31m-[m
+ frontend/src/App.jsx                               |   5 [32m+[m[31m-[m
+ frontend/src/components/admin/OrderActions.jsx     |   2 [32m+[m[31m-[m
+ frontend/src/components/layout/Header.jsx          |   7 [32m+[m[31m-[m
+ .../src/components/product/ReviewFormModal.jsx     |  11 [32m+[m[31m-[m
+ frontend/src/components/product/ReviewSection.jsx  | 102 [32m++++++++[m[31m-[m
+ frontend/src/context/AuthContext.jsx               |  25 [32m++[m[31m-[m
+ frontend/src/context/CartContext.jsx               |  46 [32m++++[m
+ frontend/src/pages/admin/OrderDetailPage.jsx       |   2 [32m+[m[31m-[m
+ frontend/src/pages/admin/OrdersPage.jsx            |   2 [32m+[m[31m-[m
+ frontend/src/pages/customer/CartPage.jsx           |  50 [32m++[m[31m---[m
+ frontend/src/pages/customer/CheckoutPage.jsx       | 143 [32m+++++++[m[31m-----[m
+ frontend/src/pages/customer/OrderDetailPage.jsx    |  61 [32m++++[m[31m--[m
+ frontend/src/pages/customer/OrderHistoryPage.jsx   |  15 [32m+[m[31m-[m
+ frontend/src/pages/customer/OrderSuccessPage.jsx   |   5 [32m+[m[31m-[m
+ frontend/src/pages/customer/ProductDetailPage.jsx  |  36 [32m+++[m[31m-[m
+ frontend/src/pages/customer/ProfilePage.jsx        | 118 [32m++++++++[m[31m--[m
+ frontend/src/routes.jsx                            |  15 [32m+[m[31m-[m
+ frontend/src/services/apiClient.js                 |   4 [32m+[m[31m-[m
+ frontend/src/services/authService.js               |   6 [32m+[m
+ frontend/src/services/cartService.js               | 198 [32m+[m[31m----------------[m
+ frontend/src/services/cartService.mock.js          | 198 [32m+++++++++++++++++[m
+ frontend/src/services/orderService.js              | 230 [32m+[m[31m-------------------[m
+ frontend/src/services/orderService.mock.js         | 240 [32m+++++++++++++++++++++[m
+ frontend/src/services/reviewService.js             |  14 [32m++[m
+ 25 files changed, 961 insertions(+), 576 deletions(-)

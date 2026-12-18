@@ -1,3 +1,4 @@
+import { adminList, adminRequest } from './adminApi';
 import { apiQuery, apiRequest } from './apiClient';
 
 export const reviewService = {
@@ -17,5 +18,11 @@ export const reviewService = {
   },
   remove(id) {
     return apiRequest('/reviews/' + encodeURIComponent(id), { auth: true, method: 'DELETE' });
+  },
+  adminList(query, signal) {
+    return adminList('/reviews', { size: 8, ...query }, signal);
+  },
+  setStatus(id, status) {
+    return adminRequest('/reviews/' + encodeURIComponent(id) + '/status', { method: 'PATCH', body: { status } });
   },
 };

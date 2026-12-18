@@ -17,31 +17,32 @@ import OrderSuccessPage from '@/pages/customer/OrderSuccessPage';
 import OrderHistoryPage from '@/pages/customer/OrderHistoryPage';
 import OrderDetailPage from '@/pages/customer/OrderDetailPage';
 import NotFoundPage from '@/pages/NotFoundPage';
-import PendingFeature from '@/pages/PendingFeature';
+import { PageLoader } from '@/components/ui/States';
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-const pending = (title, props = {}) => <PendingFeature title={title} {...props} />;
+const page = (load) => async () => ({ Component: (await load()).default });
 
 export const router = createBrowserRouter(
   [
     {
       path: '/admin',
       Component: RequireAdmin,
+      HydrateFallback: PageLoader,
       children: [
         {
           Component: AdminLayout,
           children: [
-            { index: true, element: pending('Tổng quan quản trị', { admin: true }) },
-            { path: 'categories', element: pending('Quản lý danh mục', { admin: true }) },
-            { path: 'products', element: pending('Quản lý sản phẩm', { admin: true }) },
-            { path: 'products/new', element: pending('Thông tin sản phẩm', { admin: true }) },
-            { path: 'products/:id/edit', element: pending('Thông tin sản phẩm', { admin: true }) },
-            { path: 'inventory', element: pending('Quản lý tồn kho', { admin: true }) },
-            { path: 'orders', element: pending('Quản lý đơn hàng', { admin: true }) },
-            { path: 'orders/:id', element: pending('Chi tiết đơn hàng', { admin: true }) },
-            { path: 'users', element: pending('Quản lý khách hàng', { admin: true }) },
-            { path: 'reviews', element: pending('Quản lý đánh giá', { admin: true }) },
+            { index: true, lazy: page(() => import('@/pages/admin/DashboardPage')) },
+            { path: 'categories', lazy: page(() => import('@/pages/admin/CategoriesPage')) },
+            { path: 'products', lazy: page(() => import('@/pages/admin/ProductsPage')) },
+            { path: 'products/new', lazy: page(() => import('@/pages/admin/ProductFormPage')) },
+            { path: 'products/:id/edit', lazy: page(() => import('@/pages/admin/ProductFormPage')) },
+            { path: 'inventory', lazy: page(() => import('@/pages/admin/InventoryPage')) },
+            { path: 'orders', lazy: page(() => import('@/pages/admin/OrdersPage')) },
+            { path: 'orders/:id', lazy: page(() => import('@/pages/admin/OrderDetailPage')) },
+            { path: 'users', lazy: page(() => import('@/pages/admin/UsersPage')) },
+            { path: 'reviews', lazy: page(() => import('@/pages/admin/ReviewsPage')) },
             { path: '*', element: <Navigate to="/admin" replace /> },
           ],
         },

@@ -3,10 +3,10 @@ import { Link, useSearchParams } from 'react-router';
 import { Minus, PackageOpen, PencilLine, Plus, Warehouse, X } from 'lucide-react';
 import { LOW_STOCK_THRESHOLD } from '@/constants';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
-import { productService } from '@/services/productService.mock';
-import { categoryService } from '@/services/categoryService.mock';
+import { productService } from '@/services/productService';
+import { categoryService } from '@/services/categoryService';
 import { useToast } from '@/context/ToastContext';
-import { cn, formatNumber, resolveImage } from '@/utils/format';
+import { cn, formatNumber, handleImageError, resolveImage } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import Button from '@/components/ui/Button';
 import DataTable from '@/components/ui/DataTable';
@@ -16,12 +16,12 @@ import Tabs from '@/components/ui/Tabs';
 import Badge, { StatusBadge, StockBadge } from '@/components/ui/Badge';
 import ColorSwatch from '@/components/ui/ColorSwatch';
 import Modal from '@/components/ui/Modal';
-import { Switch, TextField } from '@/components/ui/Field';
+import { ErrorState } from '@/components/ui/States';
+import { TextField } from '@/components/ui/Field';
 
-function StockModal({ row, onClose }) {
+function StockModal({ row, onClose, onChanged }) {
   const toast = useToast();
   const [value, setValue] = useState(String(row.stock));
-  const [active, setActive] = useState(row.status === 'ACTIVE');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const n = Number(value);
@@ -30,15 +30,18 @@ function StockModal({ row, onClose }) {
     setError('');
   };
   const save = async () => {
-    if (value.trim() === '' || !Number.isInteger(n) || n < 0) return setError('Tồn kho phải là số nguyên không âm');
+    if (value.trim() === '' || !Number.isInteger(n) || n < 0 || n > 2147483647) return setError('Tồn kho phải là số nguyên không âm');
     setSaving(true);
     try {
-      await productService.updateVariant(row.productId, row.sku, { stock: n, status: active ? 'ACTIVE' : 'INACTIVE' });
+      await productService.updateStock(row.productId, row.sku, n, row.stock);
       toast.success('Đã cập nhật tồn kho', `${row.sku}: ${row.stock} → ${n}`);
+      onChanged();
       onClose();
     } catch (e) {
       toast.error('Không thể cập nhật', e.message);
       setSaving(false);
+      onChanged();
+      onClose();
     }
   };
   const diff = Number.isInteger(n) ? n - row.stock : 0;
@@ -56,7 +59,7 @@ function StockModal({ row, onClose }) {
       }
     >
       <div className="flex items-center gap-3 rounded-xl bg-cream p-3">
-        <img src={resolveImage(row.image)} alt="" className="h-14 w-14 rounded-lg object-cover" />
+        <img onError={handleImageError} src={resolveImage(row.image)} alt="" className="h-14 w-14 rounded-lg object-cover" />
         <div className="min-w-0">
           <p className="line-clamp-1 text-sm font-semibold">{row.productName}</p>
           <p className="flex items-center gap-1.5 text-xs text-muted"><ColorSwatch color={row.color} size={11} /> {row.color} · Size {row.size}</p>
@@ -85,7 +88,7 @@ function StockModal({ row, onClose }) {
           ))}
         </div>
         <div className="border-t border-line-soft pt-4">
-          <Switch checked={active} onChange={setActive} label="Biến thể đang hoạt động" description="Biến thể ngừng bán sẽ bị vô hiệu hóa trên trang sản phẩm." />
+          <Link to={`/admin/products/${row.productId}/edit#variants`} className="text-sm font-semibold text-primary hover:underline">Thay đổi trạng thái biến thể trong form sản phẩm</Link>
         </div>
       </div>
     </Modal>
@@ -96,14 +99,18 @@ export default function InventoryPage() {
   useDocumentTitle('Quản lý tồn kho');
   const [params, setParams] = useSearchParams();
   const productId = params.get('product') ?? '';
-  const [filter, setFilter] = useState(params.get('filter') || 'all');
+  const filter = ['in', 'low', 'out', 'inactive'].includes(params.get('filter')) ? params.get('filter') : 'all';
   const [q, setQ] = useState('');
   const dq = useDebounce(q, 300);
   const [categoryId, setCategoryId] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
-  const { data, loading, error, reload } = useAsync(() => productService.inventory({ q: dq, filter, categoryId, productId, page }), [dq, filter, categoryId, productId, page]);
-  const categories = useAsync(() => categoryService.adminAll(), []);
+  const { data, loading, error, reload } = useAsync((signal) => productService.inventory({ q: dq, filter, categoryId, productId, page }, signal), [dq, filter, categoryId, productId, page]);
+  useEffect(() => {
+    if (data?.page && page > Math.max(1, data?.page.totalPages)) setPage(Math.max(1, data?.page.totalPages));
+  }, [data?.page, page]);
+  const categories = useAsync((signal) => categoryService.adminAll(signal), []);
+  const summary = useAsync((signal) => productService.inventorySummary({ q: dq, categoryId, productId }, signal), [dq, categoryId, productId]);
   const productName = productId ? data?.page.content[0]?.productName : undefined;
 
   useEffect(() => setPage(1), [dq, filter, categoryId, productId]);
@@ -114,7 +121,7 @@ export default function InventoryPage() {
       header: 'Sản phẩm',
       render: (r) => (
         <div className="flex items-center gap-3">
-          <img src={resolveImage(r.image)} alt="" className="h-11 w-11 shrink-0 rounded-lg bg-cream object-cover" />
+          <img onError={handleImageError} src={resolveImage(r.image)} alt="" className="h-11 w-11 shrink-0 rounded-lg bg-cream object-cover" />
           <div className="min-w-0">
             <p className="line-clamp-1 font-semibold">{r.productName}</p>
             <p className="flex items-center gap-1.5 text-xs text-muted">
@@ -148,15 +155,15 @@ export default function InventoryPage() {
     },
   ];
 
-  const c = data?.counts;
+  const c = summary.data?.counts;
   return (
     <div>
-      <AdminPageHeader icon={Warehouse} title="Quản lý tồn kho" description={`Quản lý tồn kho theo từng biến thể size – màu. Ngưỡng sắp hết hàng: ≤ ${LOW_STOCK_THRESHOLD} sản phẩm.`} actions={data && <Badge tone="mint">Tổng {formatNumber(data.totalUnits)} sản phẩm khả dụng</Badge>} />
+      <AdminPageHeader icon={Warehouse} title="Quản lý tồn kho" description={`Quản lý tồn kho theo từng biến thể size – màu. Ngưỡng sắp hết hàng: ≤ ${LOW_STOCK_THRESHOLD} sản phẩm.`} actions={summary.data && <Badge tone="mint">Tổng {formatNumber(summary.data.totalUnits)} sản phẩm khả dụng</Badge>} />
 
       <Tabs
         variant="pill"
         value={filter}
-        onChange={(v) => setFilter(v)}
+        onChange={(v) => { const next = new URLSearchParams(params); if (v === 'all') next.delete('filter'); else next.set('filter', v); setParams(next); }}
         label="Lọc tồn kho"
         className="mb-4"
         tabs={[
@@ -186,6 +193,7 @@ export default function InventoryPage() {
           <Link to={`/admin/products/${productId}/edit#variants`} className="font-semibold text-primary hover:underline">Thêm/sửa biến thể trong form sản phẩm</Link>
         </div>
       )}
+      {(categories.error || summary.error) && <ErrorState message={(categories.error || summary.error).message} onRetry={() => { categories.reload(); summary.reload(); }} />}
       <DataTable
         columns={columns}
         rows={data?.page.content}
@@ -198,7 +206,7 @@ export default function InventoryPage() {
         empty={{ title: 'Không có biến thể phù hợp', icon: <PackageOpen size={26} strokeWidth={1.6} /> }}
         footer={data && <Pagination page={data.page.page} totalPages={data.page.totalPages} totalElements={data.page.totalElements} size={data.page.size} unit="biến thể" onChange={setPage} />}
       />
-      {editing && <StockModal row={editing} onClose={() => setEditing(null)} />}
+      {editing && <StockModal row={editing} onClose={() => setEditing(null)} onChanged={() => { reload(); summary.reload(); }} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, XCircle } from 'lucide-react';
 import { ORDER_NEXT_ACTION, ORDER_STATUS, ORDER_TRANSITIONS } from '@/constants';
-import { orderService } from '@/services/orderService.mock';
+import { orderService } from '@/services/orderService';
 import { useToast } from '@/context/ToastContext';
 import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/Modal';
 const ADMIN_CANCEL_REASONS = ['Không liên hệ được với khách hàng', 'Khách hàng yêu cầu hủy qua hotline', 'Sản phẩm bị lỗi khi kiểm tra trước giao', 'Địa chỉ giao hàng không hợp lệ'];
 
 /** Forward-only status actions shared by the order list and order detail pages. */
-export default function OrderActions({ order, size = 'sm', compact }) {
+export default function OrderActions({ order, size = 'sm', compact, onChanged }) {
   const toast = useToast();
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,7 @@ export default function OrderActions({ order, size = 'sm', compact }) {
       toast.error('Không thể cập nhật đơn hàng', e.message);
     } finally {
       setBusy(false);
+      onChanged?.();
     }
   };
 
