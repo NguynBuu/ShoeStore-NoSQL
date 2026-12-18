@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { authService } from '@/services/authService';
+import { ApiError } from '@/services/ApiError';
 import { clearAccessToken, getAccessToken, saveAccessToken, subscribeSession } from '@/services/jwtSession';
 
 const AuthContext = createContext(null);
@@ -43,12 +44,32 @@ export function AuthProvider({ children }) {
     setAttempt((n) => n + 1);
   }, []);
 
+  const updateProfile = useCallback(async (fields) => {
+    const previous = getAccessToken();
+    const { data, headers } = await authService.updateProfile(fields);
+    if (getAccessToken() !== previous) throw new ApiError('UNAUTHORIZED', 'Phiên đăng nhập đã thay đổi.');
+    const replacement = headers.get('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!replacement) {
+      logout();
+      throw new ApiError('UNAUTHORIZED', 'Thông tin đã lưu. Vui lòng đăng nhập lại để tiếp tục.');
+    }
+    saveAccessToken(replacement);
+    setVerified({ token: replacement, user: data, error: null });
+    return data;
+  }, [logout]);
+
+  const changePassword = useCallback(async (fields) => {
+    const previous = getAccessToken();
+    await authService.changePassword(fields);
+    if (getAccessToken() === previous) logout();
+  }, [logout]);
+
   const value = useMemo(() => ({
     user, loading, sessionError, retrySession,
     isAdmin: user?.role === 'ADMIN',
     isCustomer: user?.role === 'CUSTOMER',
-    login, register: authService.register, logout,
-  }), [user, loading, sessionError, retrySession, login, logout]);
+    login, register: authService.register, logout, updateProfile, changePassword,
+  }), [user, loading, sessionError, retrySession, login, logout, updateProfile, changePassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

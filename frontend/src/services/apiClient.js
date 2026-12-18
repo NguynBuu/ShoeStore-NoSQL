@@ -24,7 +24,7 @@ export function apiQuery(path, query = {}) {
 }
 
 /** Request a JSON endpoint using a path relative to the configured API base URL. */
-export async function apiRequest(path, { body, headers, auth = false, signal, timeoutMs = 12000, ...options } = {}) {
+export async function apiRequest(path, { body, headers, auth = false, signal, timeoutMs = 12000, includeHeaders = false, ...options } = {}) {
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Accept', 'application/json');
   if (body !== undefined) requestHeaders.set('Content-Type', 'application/json');
@@ -47,7 +47,7 @@ export async function apiRequest(path, { body, headers, auth = false, signal, ti
       throw new ApiError(result?.code ?? `HTTP_${response.status}`, result?.message ?? messages[response.status] ?? `Yêu cầu thất bại (HTTP ${response.status}).`, result?.fieldErrors, response.status);
     }
     if (result === null) throw new ApiError('INVALID_RESPONSE', 'Phản hồi từ máy chủ không hợp lệ.', undefined, response.status);
-    return result;
+    return includeHeaders ? { data: result, headers: response.headers } : result;
   } catch (error) {
     if (signal?.aborted) throw new ApiError('REQUEST_ABORTED', 'Yêu cầu đã được hủy.');
     if (deadline.aborted) throw new ApiError('TIMEOUT', 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.');

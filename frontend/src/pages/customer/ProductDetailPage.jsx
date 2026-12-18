@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Droplets, HandCoins, PackageX, ShieldCheck, ShoppingBag, Sparkles, Truck, Zap } from 'lucide-react';
 import { GENDER_LABEL, LOW_STOCK_THRESHOLD, SHIPPING_FEE } from '@/constants';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { productService } from '@/services/productService';
+import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { cn, formatVND } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { LinkButton } from '@/components/ui/Button';
@@ -25,6 +28,12 @@ const displayAttribute = (value) => typeof value === 'object' ? JSON.stringify(v
 
 export default function ProductDetailPage() {
   const { id = '' } = useParams();
+  const { user, isAdmin, loading: authLoading } = useAuth();
+  const cart = useCart();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(null);
+  const [sizeError, setSizeError] = useState('');
   const detail = useAsync((signal) => productService.detail(id, signal), [id]);
   const related = useAsync((signal) => productService.related(id, 4, signal), [id]);
   const [color, setColor] = useState(null);
@@ -73,7 +82,20 @@ export default function ProductDetailPage() {
     setColor(c);
     if (size && !product.variants.some((v) => v.color === c && v.size === size && v.status === 'ACTIVE' && v.stock > 0)) setSize(null);
   };
-  const onSize = setSize;
+  const onSize = (value) => { setSize(value); setSizeError(''); };
+  const add = async (mode) => {
+    if (!user) { navigate('/login?redirect=' + encodeURIComponent('/products/' + id)); return; }
+    if (!variant || stock <= 0) { setSizeError('Vui lòng chọn size và màu còn hàng'); return; }
+    setAdding(mode);
+    try {
+      await cart.add(product._id, variant.sku, qty);
+      if (mode === 'buy') navigate('/cart');
+      else toast.success('Đã thêm vào giỏ hàng', product.name + ' · ' + color + ' · Size ' + size);
+    } catch (error) {
+      toast.error('Không thể thêm vào giỏ hàng', error.message);
+      detail.reload();
+    } finally { setAdding(null); }
+  };
 
   const attributes = product.attributes ?? {};
   const specs = Object.entries(attributes).filter(([key]) => ![...MATERIAL_KEYS, ...CARE_KEYS].includes(key)).map(([key, value]) => [ATTRIBUTE_LABELS[key] ?? key, displayAttribute(value)]);
@@ -127,7 +149,7 @@ export default function ProductDetailPage() {
 
           <div className="my-6 h-px bg-line" />
 
-          <VariantSelector variants={product.variants} color={color} size={size} onColor={onColor} onSize={onSize} />
+          <VariantSelector variants={product.variants} color={color} size={size} onColor={onColor} onSize={onSize} sizeError={sizeError} />
 
           <div className="mt-6 rounded-card bg-cream px-4 py-3.5 text-sm">
             {variant ? (
@@ -154,15 +176,15 @@ export default function ProductDetailPage() {
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Button size="lg" icon={<ShoppingBag size={18} />} disabled>
+            <Button size="lg" icon={<ShoppingBag size={18} />} loading={adding === 'add'} disabled={isAdmin || authLoading || cart.busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('add')}>
               Thêm vào giỏ hàng
             </Button>
-            <Button size="lg" variant="secondary" icon={<Zap size={18} />} disabled>
+            <Button size="lg" variant="secondary" icon={<Zap size={18} />} loading={adding === 'buy'} disabled={isAdmin || authLoading || cart.busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('buy')}>
               Mua ngay
             </Button>
           </div>
 
-          <p className="mt-2 text-xs text-muted">Giỏ hàng và đặt hàng sẽ được kết nối ở giai đoạn tiếp theo.</p>
+          {isAdmin && <p className="mt-2 text-xs text-muted">Tài khoản quản trị không thể mua hàng.</p>}
 
           <ul className="mt-7 grid gap-3 rounded-card border border-line p-4 text-sm sm:grid-cols-3 sm:p-5">
             <li className="flex items-start gap-2.5">
@@ -272,7 +294,7 @@ export default function ProductDetailPage() {
       </section>
 
       <div className="mt-14 lg:mt-20">
-        <ReviewSection key={product._id} product={{ _id: product._id, name: product.name, image: product.images[0] ?? '' }} />
+        <ReviewSection key={product._id} onChanged={detail.reload} product={{ _id: product._id, name: product.name, image: product.images[0] ?? '' }} />
       </div>
 
       {(related.loading || related.error || related.data?.length > 0) && (

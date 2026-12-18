@@ -5,13 +5,14 @@ import { orderService } from '@/services/orderService';
 import { formatDateTime, formatVND } from '@/utils/format';
 import { LinkButton } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badge';
-import { EmptyState, PageLoader } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 
 export default function OrderSuccessPage() {
   useDocumentTitle('Đặt hàng thành công');
   const { id = '' } = useParams();
-  const { data, loading, error } = useAsync(() => orderService.getMine(id), [id]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.getMine(id, signal), [id]);
   if (loading && !data) return <PageLoader />;
+  if (error && ![400, 404].includes(error.status)) return <ErrorState message={error.message} onRetry={reload} />;
   if (error || !data)
     return (
       <div className="container-shop py-16">

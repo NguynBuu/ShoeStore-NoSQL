@@ -11,6 +11,11 @@ import CategoryPage from '@/pages/customer/CategoryPage';
 import LoginPage from '@/pages/customer/LoginPage';
 import RegisterPage from '@/pages/customer/RegisterPage';
 import ProfilePage from '@/pages/customer/ProfilePage';
+import CartPage from '@/pages/customer/CartPage';
+import CheckoutPage from '@/pages/customer/CheckoutPage';
+import OrderSuccessPage from '@/pages/customer/OrderSuccessPage';
+import OrderHistoryPage from '@/pages/customer/OrderHistoryPage';
+import OrderDetailPage from '@/pages/customer/OrderDetailPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import PendingFeature from '@/pages/PendingFeature';
 
@@ -53,20 +58,20 @@ export const router = createBrowserRouter(
         { path: 'categories/:id', Component: CategoryPage },
         { path: 'login', Component: LoginPage },
         { path: 'register', Component: RegisterPage },
-        { path: 'cart', element: pending('Giỏ hàng') },
         {
           Component: RequireCustomer,
           children: [
-            { path: 'checkout', element: pending('Thanh toán') },
-            { path: 'orders/success/:id', element: pending('Đơn hàng') },
+            { path: 'cart', Component: CartPage },
+            { path: 'checkout', Component: CheckoutPage },
+            { path: 'orders/success/:id', Component: OrderSuccessPage },
             {
               path: 'account',
               Component: AccountLayout,
               children: [
                 { index: true, element: <Navigate to="profile" replace /> },
                 { path: 'profile', Component: ProfilePage },
-                { path: 'orders', element: pending('Đơn hàng của tôi', { account: true }) },
-                { path: 'orders/:id', element: pending('Chi tiết đơn hàng', { account: true }) },
+                { path: 'orders', Component: OrderHistoryPage },
+                { path: 'orders/:id', Component: OrderDetailPage },
               ],
             },
           ],

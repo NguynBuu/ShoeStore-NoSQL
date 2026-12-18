@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Eye, ShoppingCart, X } from 'lucide-react';
 import { ORDER_STATUS, ORDER_STATUS_ORDER } from '@/constants';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
-import { orderService } from '@/services/orderService';
+import { orderService } from '@/services/orderService.mock';
 import { formatDateTime, formatVND } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import DataTable from '@/components/ui/DataTable';

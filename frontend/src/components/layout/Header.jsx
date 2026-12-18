@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, Package, Search, ShoppingBag, User, UserPlus, X } from 'lucide-react';
 import { STORE } from '@/constants';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 import { useAsync, useClickOutside, useDebounce } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
@@ -78,6 +79,7 @@ function SearchPanel({ onClose }) {
 
 export default function Header() {
   const { user, isAdmin, logout, loading, sessionError, retrySession } = useAuth();
+  const count = useCart().data?.totalQuantity;
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -230,8 +232,9 @@ export default function Header() {
               )}
             </div>
 
-            <Link to="/cart" className="relative rounded-full p-2.5 text-ink transition hover:bg-cream" aria-label="Giỏ hàng">
+            <Link to="/cart" className="relative rounded-full p-2.5 text-ink transition hover:bg-cream" aria-label={count != null ? `Giỏ hàng, ${count} sản phẩm` : 'Giỏ hàng'}>
               <ShoppingBag size={20} />
+              {!!count && <span className="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white tabular-nums">{count > 99 ? '99+' : count}</span>}
 
             </Link>
 
@@ -275,7 +278,7 @@ export default function Header() {
                   { to: '/', label: 'Trang chủ' },
                   { to: '/products', label: 'Sản phẩm' },
                   { to: '/categories', label: 'Danh mục' },
-                  { to: '/cart', label: 'Giỏ hàng' },
+                  { to: '/cart', label: count != null ? `Giỏ hàng (${count})` : 'Giỏ hàng' },
                 ].map((l) => (
                   <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => cn('block rounded-xl px-3 py-2.5 text-[15px] font-medium', isActive ? 'bg-mint text-primary' : 'text-ink hover:bg-cream')}>
                     {l.label}

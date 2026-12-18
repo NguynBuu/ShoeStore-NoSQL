@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, Banknote, CalendarDays, CircleAlert, Mail, MapPin, Phone, ReceiptText, StickyNote, UserRound } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
-import { orderService } from '@/services/orderService';
+import { orderService } from '@/services/orderService.mock';
 import { formatDate, formatDateTime, formatVND, resolveImage } from '@/utils/format';
 import { StatusBadge } from '@/components/ui/Badge';
 import ColorSwatch from '@/components/ui/ColorSwatch';

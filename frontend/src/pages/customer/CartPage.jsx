@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { AlertTriangle, ArrowLeft, ArrowRight, Info, ShieldCheck, ShoppingBag, Trash2, TrendingUp } from 'lucide-react';
-import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
-import { cartService } from '@/services/cartService';
+import { AlertTriangle, ArrowLeft, ArrowRight, Info, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
+import { useDocumentTitle } from '@/hooks/useAsync';
+import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { cn, formatVND, resolveImage } from '@/utils/format';
+import { cn, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { LinkButton } from '@/components/ui/Button';
 import QuantityStepper from '@/components/ui/QuantityStepper';
@@ -15,23 +15,20 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 
 function CartRow({ line, onRemove }) {
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const blocking = !!line.issue && line.issue.type !== 'INSUFFICIENT_STOCK';
+  const { setQuantity, busy } = useCart();
+  const blocking = !!line.issue && !['INSUFFICIENT_STOCK', 'AMOUNT_OVERFLOW'].includes(line.issue.type);
   const change = async (q) => {
-    setBusy(true);
     try {
-      await cartService.setQuantity(line.sku, q);
+      await setQuantity(line.productId, line.sku, q);
     } catch (e) {
       toast.error('Không thể cập nhật số lượng', e.message);
-    } finally {
-      setBusy(false);
     }
   };
   return (
     <li className={cn('p-4 sm:p-5', blocking && 'bg-[#fdf8f6]')}>
       <div className="flex gap-4">
         <Link to={`/products/${line.productId}`} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-cream sm:h-28 sm:w-28">
-          <img src={resolveImage(line.image)} alt={line.name} className={cn('h-full w-full object-cover', blocking && 'opacity-50 grayscale')} />
+          <img src={resolveImage(line.image)} onError={handleImageError} alt={line.name} className={cn('h-full w-full object-cover', blocking && 'opacity-50 grayscale')} />
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
@@ -50,22 +47,22 @@ function CartRow({ line, onRemove }) {
                 <span className="font-mono text-xs">SKU: {line.sku}</span>
               </div>
             </div>
-            <button onClick={onRemove} className="-mt-1 -mr-1 shrink-0 rounded-full p-2 text-muted transition hover:bg-danger-soft hover:text-danger" aria-label={`Xóa ${line.name} khỏi giỏ hàng`}>
+            <button onClick={onRemove} disabled={busy} className="-mt-1 -mr-1 shrink-0 rounded-full p-2 text-muted transition hover:bg-danger-soft hover:text-danger" aria-label={`Xóa ${line.name} khỏi giỏ hàng`}>
               <Trash2 size={17} />
             </button>
           </div>
 
           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-center gap-4">
-              <QuantityStepper size="sm" value={line.quantity} onChange={change} max={Math.max(line.quantity, line.stock)} disabled={busy || blocking} />
+              <QuantityStepper size="sm" value={line.quantity} onChange={change} max={Math.max(line.quantity, line.stock ?? 0)} disabled={busy || blocking} />
               <div className="text-sm">
                 <p className="text-muted">Đơn giá</p>
-                <p className="font-semibold text-ink tabular-nums">{formatVND(line.price)}</p>
+                <p className="font-semibold text-ink tabular-nums">{line.price == null ? '—' : formatVND(line.price)}</p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-xs text-muted">Thành tiền</p>
-              <p className={cn('text-base font-bold tabular-nums', line.issue ? 'text-muted line-through' : 'text-primary')}>{formatVND(line.lineTotal)}</p>
+              <p className={cn('text-base font-bold tabular-nums', line.issue ? 'text-muted line-through' : 'text-primary')}>{line.totalPrice == null ? '—' : formatVND(line.totalPrice)}</p>
             </div>
           </div>
 
@@ -76,17 +73,6 @@ function CartRow({ line, onRemove }) {
                 {line.issue.message}
                 {blocking && '. Vui lòng xóa sản phẩm này để tiếp tục đặt hàng.'}
               </span>
-            </div>
-          )}
-          {line.previousPrice != null && !blocking && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-[13px] text-info">
-              <TrendingUp size={15} className="shrink-0" />
-              <span className="flex-1">
-                Giá đã thay đổi từ <span className="line-through">{formatVND(line.previousPrice)}</span> thành <strong>{formatVND(line.price)}</strong> kể từ khi bạn thêm vào giỏ.
-              </span>
-              <button onClick={() => cartService.acceptPrice(line.sku)} className="font-semibold underline-offset-4 hover:underline">
-                Đã hiểu
-              </button>
             </div>
           )}
         </div>
@@ -100,21 +86,17 @@ export default function CartPage() {
   const { user, isAdmin } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data, loading, error, reload } = useAsync(() => cartService.get(), [user?._id]);
+  const { data, loading, error, reload, busy, remove } = useCart();
   const [removing, setRemoving] = useState(null);
-  const [busy, setBusy] = useState(false);
 
   const confirmRemove = async () => {
     if (!removing) return;
-    setBusy(true);
     try {
-      await cartService.remove(removing.sku);
+      await remove(removing.productId, removing.sku);
       toast.success('Đã xóa khỏi giỏ hàng', removing.name);
       setRemoving(null);
     } catch (e) {
       toast.error('Không thể xóa sản phẩm', e.message);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -175,7 +157,7 @@ export default function CartPage() {
               </div>
               <ul className="divide-y divide-line-soft">
                 {data.items.map((line) => (
-                  <CartRow key={line.sku} line={line} onRemove={() => setRemoving(line)} />
+                  <CartRow key={`${line.productId}:${line.sku}`} line={line} onRemove={() => setRemoving(line)} />
                 ))}
               </ul>
             </div>
@@ -198,7 +180,7 @@ export default function CartPage() {
                   <dd className="text-[22px] font-bold text-primary tabular-nums">{formatVND(data.total)}</dd>
                 </div>
               </dl>
-              <Button size="lg" block className="mt-6" disabled={data.hasIssues || validCount === 0} onClick={checkout} iconRight={<ArrowRight size={17} />}>
+              <Button size="lg" block className="mt-6" disabled={busy || !data.canCheckout} onClick={checkout} iconRight={<ArrowRight size={17} />}>
                 Tiến hành đặt hàng
               </Button>
               {!user && <p className="mt-3 text-center text-xs text-muted">Bạn cần đăng nhập để đặt hàng. Giỏ hàng sẽ được giữ lại.</p>}

@@ -10,4 +10,10 @@ export const authService = {
   currentUser(signal) {
     return apiRequest('/users/me', { auth: true, signal });
   },
+  updateProfile({ fullName, phone }) {
+    return apiRequest('/users/me', { auth: true, method: 'PUT', includeHeaders: true, body: { fullName: fullName.trim(), phone: phone.replace(/\s/g, '') } });
+  },
+  changePassword({ currentPassword, newPassword }) {
+    return apiRequest('/users/me/password', { auth: true, method: 'PUT', body: { currentPassword, newPassword } });
+  },
 };

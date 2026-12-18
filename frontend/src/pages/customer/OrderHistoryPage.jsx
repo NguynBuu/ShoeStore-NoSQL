@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, PackageSearch, Star, XCircle } from 'lucide-react';
 import { CUSTOMER_CANCEL_REASONS, ORDER_STATUS, ORDER_STATUS_ORDER } from '@/constants';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
 import { orderService } from '@/services/orderService';
 import { useToast } from '@/context/ToastContext';
-import { cn, formatDateTime, formatVND, resolveImage } from '@/utils/format';
+import { cn, formatDateTime, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import Tabs from '@/components/ui/Tabs';
 import SearchInput from '@/components/ui/SearchInput';
 import Pagination from '@/components/ui/Pagination';
@@ -23,7 +23,8 @@ export default function OrderHistoryPage() {
   const [page, setPage] = useState(1);
   const [cancelId, setCancelId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { data, loading, error, reload } = useAsync(() => orderService.listMine({ q: dq, status, page }), [dq, status, page]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.listMine({ q: dq, status, page }, signal), [dq, status, page]);
+  useEffect(() => { if (data && data.page.page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages)); }, [data]);
 
   const cancel = async (reason) => {
     if (!cancelId) return;
@@ -35,6 +36,8 @@ export default function OrderHistoryPage() {
     } catch (e) {
       toast.error('Không thể hủy đơn hàng', e.message);
     } finally {
+      setCancelId(null);
+      reload();
       setBusy(false);
     }
   };
@@ -96,7 +99,7 @@ export default function OrderHistoryPage() {
                     <div className="flex items-center gap-3">
                       <div className="flex -space-x-3">
                         {o.items.slice(0, 3).map((it) => (
-                          <img key={it.sku} src={resolveImage(it.image)} alt="" className="h-16 w-16 rounded-xl border-2 border-white bg-cream object-cover" />
+                          <img key={`${it.productId}:${it.sku}`} src={resolveImage(it.image)} onError={handleImageError} alt="" className="h-16 w-16 rounded-xl border-2 border-white bg-cream object-cover" />
                         ))}
                       </div>
                       {o.items.length > 3 && <span className="text-sm text-muted">+{o.items.length - 3}</span>}
@@ -120,9 +123,9 @@ export default function OrderHistoryPage() {
                         Hủy đơn
                       </Button>
                     )}
-                    {o.status === 'COMPLETED' && o.pendingReviews > 0 && (
+                    {o.status === 'COMPLETED' && (
                       <LinkButton to={`/account/orders/${o._id}#review`} size="sm" variant="secondary" icon={<Star size={15} />}>
-                        Đánh giá ({o.pendingReviews})
+                        Đánh giá sản phẩm
                       </LinkButton>
                     )}
                     <LinkButton to={`/account/orders/${o._id}`} size="sm" variant="outline" iconRight={<ChevronRight size={15} />}>

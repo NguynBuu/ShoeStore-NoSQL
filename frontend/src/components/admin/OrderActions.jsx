@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, XCircle } from 'lucide-react';
 import { ORDER_NEXT_ACTION, ORDER_STATUS, ORDER_TRANSITIONS } from '@/constants';
-import { orderService } from '@/services/orderService';
+import { orderService } from '@/services/orderService.mock';
 import { useToast } from '@/context/ToastContext';
 import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/Modal';
