@@ -10,18 +10,13 @@ import CategoriesPage from '@/pages/customer/CategoriesPage';
 import CategoryPage from '@/pages/customer/CategoryPage';
 import LoginPage from '@/pages/customer/LoginPage';
 import RegisterPage from '@/pages/customer/RegisterPage';
-import CartPage from '@/pages/customer/CartPage';
-import CheckoutPage from '@/pages/customer/CheckoutPage';
-import OrderSuccessPage from '@/pages/customer/OrderSuccessPage';
-import OrderHistoryPage from '@/pages/customer/OrderHistoryPage';
-import OrderDetailPage from '@/pages/customer/OrderDetailPage';
 import ProfilePage from '@/pages/customer/ProfilePage';
 import NotFoundPage from '@/pages/NotFoundPage';
+import PendingFeature from '@/pages/PendingFeature';
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-// Admin screens are code-split so storefront visitors never download them.
-const page = (load) => async () => ({ Component: (await load()).default });
+const pending = (title, props = {}) => <PendingFeature title={title} {...props} />;
 
 export const router = createBrowserRouter(
   [
@@ -32,16 +27,16 @@ export const router = createBrowserRouter(
         {
           Component: AdminLayout,
           children: [
-            { index: true, lazy: page(() => import('@/pages/admin/DashboardPage')) },
-            { path: 'categories', lazy: page(() => import('@/pages/admin/CategoriesPage')) },
-            { path: 'products', lazy: page(() => import('@/pages/admin/ProductsPage')) },
-            { path: 'products/new', lazy: page(() => import('@/pages/admin/ProductFormPage')) },
-            { path: 'products/:id/edit', lazy: page(() => import('@/pages/admin/ProductFormPage')) },
-            { path: 'inventory', lazy: page(() => import('@/pages/admin/InventoryPage')) },
-            { path: 'orders', lazy: page(() => import('@/pages/admin/OrdersPage')) },
-            { path: 'orders/:id', lazy: page(() => import('@/pages/admin/OrderDetailPage')) },
-            { path: 'users', lazy: page(() => import('@/pages/admin/UsersPage')) },
-            { path: 'reviews', lazy: page(() => import('@/pages/admin/ReviewsPage')) },
+            { index: true, element: pending('Tổng quan quản trị', { admin: true }) },
+            { path: 'categories', element: pending('Quản lý danh mục', { admin: true }) },
+            { path: 'products', element: pending('Quản lý sản phẩm', { admin: true }) },
+            { path: 'products/new', element: pending('Thông tin sản phẩm', { admin: true }) },
+            { path: 'products/:id/edit', element: pending('Thông tin sản phẩm', { admin: true }) },
+            { path: 'inventory', element: pending('Quản lý tồn kho', { admin: true }) },
+            { path: 'orders', element: pending('Quản lý đơn hàng', { admin: true }) },
+            { path: 'orders/:id', element: pending('Chi tiết đơn hàng', { admin: true }) },
+            { path: 'users', element: pending('Quản lý khách hàng', { admin: true }) },
+            { path: 'reviews', element: pending('Quản lý đánh giá', { admin: true }) },
             { path: '*', element: <Navigate to="/admin" replace /> },
           ],
         },
@@ -58,20 +53,20 @@ export const router = createBrowserRouter(
         { path: 'categories/:id', Component: CategoryPage },
         { path: 'login', Component: LoginPage },
         { path: 'register', Component: RegisterPage },
-        { path: 'cart', Component: CartPage },
+        { path: 'cart', element: pending('Giỏ hàng') },
         {
           Component: RequireCustomer,
           children: [
-            { path: 'checkout', Component: CheckoutPage },
-            { path: 'orders/success/:id', Component: OrderSuccessPage },
+            { path: 'checkout', element: pending('Thanh toán') },
+            { path: 'orders/success/:id', element: pending('Đơn hàng') },
             {
               path: 'account',
               Component: AccountLayout,
               children: [
                 { index: true, element: <Navigate to="profile" replace /> },
                 { path: 'profile', Component: ProfilePage },
-                { path: 'orders', Component: OrderHistoryPage },
-                { path: 'orders/:id', Component: OrderDetailPage },
+                { path: 'orders', element: pending('Đơn hàng của tôi', { account: true }) },
+                { path: 'orders/:id', element: pending('Chi tiết đơn hàng', { account: true }) },
               ],
             },
           ],

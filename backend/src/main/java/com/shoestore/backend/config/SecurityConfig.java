@@ -45,6 +45,8 @@ public class SecurityConfig {
 				.exceptionHandling(config -> config.authenticationEntryPoint(errors).accessDeniedHandler(errors))
 				.authorizeHttpRequests(auth -> auth
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+						.requestMatchers(HttpMethod.GET, "/uploads/products/**").permitAll()
+						.requestMatchers(HttpMethod.HEAD, "/uploads/products/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health", "/api/categories", "/api/categories/{id}",
 								"/api/products", "/api/products/{id}", "/api/products/{id}/related", "/api/products/{id}/reviews",
 								"/api/products/filter-options", "/api/products/facets", "/api/products/new-arrivals",

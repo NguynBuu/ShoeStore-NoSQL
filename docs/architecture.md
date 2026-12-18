@@ -4,6 +4,8 @@
 flowchart LR
     UI["React + Vite · 5173"] -->|Hiện tại| Mock["Service demo · localStorage"]
     UI -.->|Tích hợp dự kiến| Security["Spring Security · 8080"]
+    Security -->|GET / HEAD công khai| Images["ProductImageController"]
+    Images --> Storage["ProductImageStorage · uploads/products"]
     Security --> Controller["Controller công khai, tài khoản và quản trị"]
     Security -->|Kiểm tra tài khoản hiện tại khi có JWT| Data
     Controller --> Service["UserService, CategoryService và ProductService"]
@@ -37,6 +39,7 @@ ShoeStore-NoSQL/
 │       ├── pages/{admin,customer}/
 │       ├── services/  utils/
 │       └── App.jsx  main.jsx  routes.jsx  index.css
+├── uploads/products/
 ├── database/{seed,scripts}/
 ├── docs/{diagrams,screenshots,report}/
 └── postman/
@@ -58,4 +61,4 @@ Backend đã có sáu Document, bốn lớp nhúng và sáu `MongoRepository<…
 
 `AdminDashboardController` dùng nhánh bảo mật `/api/admin/**` hiện có. `DashboardService` chuẩn hóa ngày nghiệp vụ, điền tháng và trạng thái trống, kiểm tra tổng Int64. `DashboardQueries` dùng chung bộ thực thi aggregation của catalog để đọc đơn, sản phẩm, danh mục và người dùng. `$facet` dùng chung tập đơn cho nhóm doanh thu theo ngày hoàn thành và cho nhóm đơn theo ngày tạo. Đây là endpoint chỉ đọc và hoạt động trên Standalone. [Kiến trúc Dashboard](dashboard-aggregation.md)
 
-URI mặc định của Backend vẫn dùng `ShoeStore` tại 27017. Khi chạy website demo, đặt `SHOESTORE_MONGODB_URI` để toàn bộ Repository, MongoTemplate và transaction manager dùng `ShoeStore_demo` tại 27019. Replica set riêng ở 27018 phục vụ các bài kiểm thử transaction. Vite tiếp tục phục vụ static assets và giao diện mock ở 10A. [Sơ đồ ba môi trường](local-development.md)
+URI mặc định của Backend vẫn dùng `ShoeStore` tại 27017. Khi chạy website demo, đặt `SHOESTORE_MONGODB_URI` để toàn bộ Repository, MongoTemplate và transaction manager dùng `ShoeStore_demo` tại 27019. Replica set riêng ở 27018 phục vụ các bài kiểm thử transaction. Vite phục vụ static assets của giao diện mock. Spring Boot phục vụ ảnh sản phẩm tại /uploads/products/ qua ProductImageController. ProductImageStorage dùng thư mục được cấu hình bằng SHOESTORE_UPLOADS_DIRECTORY, kiểm tra tên và đường dẫn thực. CatalogImages dùng cùng storage để chọn ảnh dự phòng khi file thiếu. [Sơ đồ ba môi trường](local-development.md)

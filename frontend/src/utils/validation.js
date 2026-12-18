@@ -13,7 +13,8 @@ export function validatePhone(v) {
 
 export function validatePassword(v) {
   if (!v) return 'Vui lòng nhập mật khẩu';
-  if (v.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  if (v.length < 8) return 'Mật khẩu phải có ít nhất 8 ký tự';
+  if (new TextEncoder().encode(v).length > 72) return 'Mật khẩu không được vượt quá 72 byte UTF-8';
 }
 
 export function validateFullName(v) {

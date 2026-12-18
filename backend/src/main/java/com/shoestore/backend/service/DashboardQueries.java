@@ -18,9 +18,11 @@ class DashboardQueries {
 	private static final int TOP_LIMIT = 5;
 	private static final int RECENT_LIMIT = 6;
 	private final CatalogQueries catalog;
+	private final CatalogImages images;
 
-	DashboardQueries(CatalogQueries catalog) {
+	DashboardQueries(CatalogQueries catalog, CatalogImages images) {
 		this.catalog = catalog;
+		this.images = images;
 	}
 
 	Completed completed(Document range) {
@@ -109,7 +111,7 @@ class DashboardQueries {
 		return catalog.aggregate("products", pipeline, Document.class).stream().map(row -> {
 			Document variant = row.get("variants", Document.class);
 			return new StockVariant(row.getObjectId("_id").toHexString(), row.getString("name"),
-					CatalogImages.resolve(row.getList("images", String.class)).getFirst(), variant.getString("sku"),
+					this.images.resolve(row.getList("images", String.class)).getFirst(), variant.getString("sku"),
 					variant.get("size", Number.class).doubleValue(), variant.getString("color"), variant.getInteger("stock"));
 		}).toList();
 	}
@@ -125,7 +127,7 @@ class DashboardQueries {
 		}
 		if (snapshot.getString("image") != null) images.add(snapshot.getString("image"));
 		return new TopProduct(row.getObjectId("_id").toHexString(), name == null ? "Sản phẩm" : name,
-				CatalogImages.resolve(images).getFirst(), exactLong(row, "quantity"), exactLong(row, "revenue"));
+				this.images.resolve(images).getFirst(), exactLong(row, "quantity"), exactLong(row, "revenue"));
 	}
 
 	private Document one(String collection, List<Document> pipeline) {

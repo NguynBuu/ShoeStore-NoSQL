@@ -354,7 +354,7 @@ class ReviewHttpIntegrationTest {
 		mongo.getCollection("products").insertOne(new Document("_id", id).append("name", p.name).append("brand", "Fixture")
 				.append("description", "").append("attributes", new Document()).append("gender", "UNISEX")
 				.append("categoryId", category).append("price", 125_000L).append("status", true)
-				.append("createdAt", now).append("updatedAt", now).append("images", List.of("/images/sp001-side.jpg"))
+				.append("createdAt", now).append("updatedAt", now).append("images", List.of("/uploads/products/nike-air-force-1.jpg"))
 				.append("variants", List.of(variant(p, 0, stock), variant(p, 1, stock))));
 		return p;
 	}
@@ -383,7 +383,7 @@ class ReviewHttpIntegrationTest {
 
 	private Document snapshot(ProductFixture p, int key) {
 		return new Document("productId", p.id).append("sku", p.sku(key)).append("size", 39.0 + key)
-				.append("color", "Black").append("productName", p.name).append("image", "/images/products/nike-air-force-1.jpg")
+				.append("color", "Black").append("productName", p.name).append("image", "/uploads/products/nike-air-force-1.jpg")
 				.append("unitPrice", 125_000L).append("quantity", 100).append("totalPrice", 12_500_000L);
 	}
 

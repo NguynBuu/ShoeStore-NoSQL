@@ -129,7 +129,7 @@ class CheckoutHttpIntegrationTest {
 		assertEquals(2, first.getInteger("quantity"));
 		assertEquals(39.0, first.getDouble("size"));
 		assertEquals("Black", first.getString("color"));
-		assertEquals("/images/products/nike-air-force-1.jpg", first.getString("image"));
+		assertEquals("/uploads/products/nike-air-force-1.jpg", first.getString("image"));
 		assertEquals("0901234567", stored.get("shippingAddress", Document.class).getString("phone"));
 
 		setProduct(shoes, "price", 200_000L);
@@ -373,7 +373,7 @@ class CheckoutHttpIntegrationTest {
 		mongo.getCollection("products").insertOne(new Document("_id", id).append("name", "Shoe " + id)
 				.append("brand", "ShoeStore").append("gender", "UNISEX").append("categoryId", category)
 				.append("price", price).append("status", true).append("updatedAt", new Date())
-				.append("images", List.of("/images/sp001-side.jpg"))
+				.append("images", List.of("/uploads/products/nike-air-force-1.jpg"))
 				.append("variants", List.of(variant(fixture.sku(0), 39, a), variant(fixture.sku(1), 40, b))));
 		return fixture;
 	}

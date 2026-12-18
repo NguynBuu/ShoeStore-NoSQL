@@ -4,7 +4,7 @@ import { Lock, Mail, Phone, UserRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useDocumentTitle } from '@/hooks/useAsync';
-import { ApiError } from '@/services/http';
+import { PageLoader } from '@/components/ui/States';
 import { cn } from '@/utils/format';
 import { validateEmail, validateFullName, validatePassword, validatePhone } from '@/utils/validation';
 import Button from '@/components/ui/Button';
@@ -13,7 +13,7 @@ import Logo from '@/components/layout/Logo';
 import AuthShell from './AuthShell';
 function strength(pw) {
   let s = 0;
-  if (pw.length >= 6) s++;
+  if (pw.length >= 8) s++;
   if (pw.length >= 10) s++;
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
   if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
@@ -22,7 +22,7 @@ function strength(pw) {
 
 export default function RegisterPage() {
   useDocumentTitle('Đăng ký');
-  const { user, register } = useAuth();
+  const { user, register, loading: restoring } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -30,6 +30,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
+  if (restoring) return <PageLoader label="Đang xác minh phiên đăng nhập…" />;
   if (user) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/'} replace />;
 
   const validateField = (k, f = form) => {
@@ -69,6 +70,7 @@ export default function RegisterPage() {
     } catch (err) {
       const apiErr = err;
       if (apiErr.fieldErrors) setErrors((x) => ({ ...x, ...apiErr.fieldErrors }));
+      if (apiErr.code === 'DUPLICATE_EMAIL') setErrors((x) => ({ ...x, email: apiErr.message }));
       toast.error('Không thể đăng ký', apiErr.message);
       setLoading(false);
     }
@@ -94,7 +96,7 @@ export default function RegisterPage() {
           <TextField label="Số điện thoại" required type="tel" autoComplete="tel" placeholder="0912345678" icon={<Phone size={17} />} value={form.phone} onChange={set('phone')} onBlur={blur('phone')} error={errors.phone} />
         </div>
         <div>
-          <PasswordField label="Mật khẩu" required autoComplete="new-password" placeholder="Tối thiểu 6 ký tự" icon={<Lock size={17} />} value={form.password} onChange={set('password')} onBlur={blur('password')} error={errors.password} />
+          <PasswordField label="Mật khẩu" required autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" icon={<Lock size={17} />} value={form.password} onChange={set('password')} onBlur={blur('password')} error={errors.password} />
           {form.password && (
             <div className="mt-2 flex items-center gap-2">
               <div className="flex flex-1 gap-1">

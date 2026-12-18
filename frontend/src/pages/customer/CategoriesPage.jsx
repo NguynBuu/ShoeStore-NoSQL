@@ -2,15 +2,15 @@ import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
-import { cn, resolveImage } from '@/utils/format';
+import { cn, resolveImage, handleImageError } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import { ErrorState, Skeleton } from '@/components/ui/States';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 
 const BG = ['bg-mint', 'bg-beige', 'bg-blush', 'bg-sage', 'bg-[#f3e6dc]', 'bg-[#e3eee9]'];
 
 export default function CategoriesPage() {
   useDocumentTitle('Danh mục');
-  const { data, loading, error, reload } = useAsync(() => categoryService.listPublic(), []);
+  const { data, loading, error, reload } = useAsync((signal) => categoryService.listPublic(signal), []);
   return (
     <div className="container-shop py-8 lg:py-10">
       <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Danh mục' }]} />
@@ -20,6 +20,8 @@ export default function CategoriesPage() {
       </div>
       {error ? (
         <ErrorState message={error.message} onRetry={reload} />
+      ) : !loading && !data?.length ? (
+        <EmptyState title="Chưa có danh mục sản phẩm" />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {loading && !data
@@ -33,7 +35,7 @@ export default function CategoriesPage() {
                       {c.productCount} sản phẩm <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
-                  {c.cover && <img src={resolveImage(c.cover)} alt="" className="absolute right-0 bottom-0 h-full w-[60%] object-cover mix-blend-multiply transition duration-500 group-hover:scale-105" />}
+                  {c.cover && <img src={resolveImage(c.cover)} onError={handleImageError} alt="" className="absolute right-0 bottom-0 h-full w-[60%] object-cover mix-blend-multiply transition duration-500 group-hover:scale-105" />}
                 </Link>
               ))}
         </div>

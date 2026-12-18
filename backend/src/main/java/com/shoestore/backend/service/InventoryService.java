@@ -36,12 +36,14 @@ public class InventoryService {
 	private final MongoTemplate mongo;
 	private final CatalogQueries queries;
 	private final Validator validator;
+	private final CatalogImages images;
 
-	InventoryService(ProductRepository products, MongoTemplate mongo, CatalogQueries queries, Validator validator) {
+	InventoryService(ProductRepository products, MongoTemplate mongo, CatalogQueries queries, Validator validator, CatalogImages images) {
 		this.products = products;
 		this.mongo = mongo;
 		this.queries = queries;
 		this.validator = validator;
+		this.images = images;
 	}
 
 	public PageResponse<InventoryRowResponse> list(InventorySearchRequest request) {
@@ -122,7 +124,7 @@ public class InventoryService {
 		return new InventoryRowResponse(product.getObjectId("_id").toHexString(), product.getString("name"),
 				CatalogStatus.from(product.getBoolean("status")), categoryId.toHexString(),
 				category == null ? null : category.getName(),
-				CatalogImages.resolve(product.getList("images", String.class)).getFirst(), variant.getString("sku"),
+				this.images.resolve(product.getList("images", String.class)).getFirst(), variant.getString("sku"),
 				variant.get("size", Number.class).doubleValue(), variant.getString("color"), stock,
 				CatalogStatus.from(variant.getBoolean("status")), availability);
 	}

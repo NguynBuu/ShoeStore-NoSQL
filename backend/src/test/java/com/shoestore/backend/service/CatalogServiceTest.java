@@ -60,9 +60,11 @@ class CatalogServiceTest {
 		categoryRepository = mock(CategoryRepository.class);
 		productRepository = mock(ProductRepository.class);
 		CatalogQueries queries = new CatalogQueries(mongo);
-		categories = new CategoryService(categoryRepository, mongo, queries, VALIDATION.getValidator());
-		products = new ProductService(productRepository, categories, mongo, queries, VALIDATION.getValidator());
-		inventory = new InventoryService(productRepository, mongo, queries, VALIDATION.getValidator());
+		CatalogImages images = new CatalogImages(new ProductImageStorage("../uploads"));
+		CatalogMapper mapper = new CatalogMapper(images);
+		categories = new CategoryService(categoryRepository, mongo, queries, VALIDATION.getValidator(), mapper);
+		products = new ProductService(productRepository, categories, mongo, queries, VALIDATION.getValidator(), mapper);
+		inventory = new InventoryService(productRepository, mongo, queries, VALIDATION.getValidator(), images);
 		category = new Category();
 		category.setId(CATEGORY_ID);
 		category.setName("Giày da");

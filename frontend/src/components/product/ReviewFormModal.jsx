@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { REVIEW_MAX_LENGTH } from '@/constants';
-import { reviewService } from '@/services/reviewService';
+import { reviewService } from '@/services/reviewService.mock';
 import { ApiError } from '@/services/http';
 import { useToast } from '@/context/ToastContext';
 import { formatDate, resolveImage } from '@/utils/format';

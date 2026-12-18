@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { GENDER_LABEL } from '@/constants';
-import { useAsync, useDebounce } from '@/hooks/useAsync';
+import { useAsync } from '@/hooks/useAsync';
 import { productService } from '@/services/productService';
-import { categoryService } from '@/services/categoryService';
 import { formatVND } from '@/utils/format';
 import ProductFilters from './ProductFilters';
 import { ProductGrid } from './ProductCard';
@@ -33,7 +33,7 @@ function useCatalogParams() {
       filters,
       q: params.get('q') ?? '',
       sort: params.get('sort') || 'newest',
-      page: Number(params.get('page')) || 1,
+      page: Math.max(1, Number.isSafeInteger(Number(params.get('page'))) ? Number(params.get('page')) || 1 : 1),
     };
   }, [params]);
 
@@ -65,14 +65,20 @@ function useCatalogParams() {
 export default function ProductCatalog({ categoryId }) {
   const { filters, q, sort, page, update, reset } = useCatalogParams();
   const [search, setSearch] = useState(q);
-  const debounced = useDebounce(search, 350);
+  const timer = useRef();
+  const updateRef = useRef(update);
+  updateRef.current = update;
   const [drawer, setDrawer] = useState(false);
 
-  useEffect(() => setSearch(q), [q]);
   useEffect(() => {
-    if (debounced.trim() !== q) update({ q: debounced });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced]);
+    setSearch(q);
+    return () => clearTimeout(timer.current);
+  }, [q]);
+  const changeSearch = (value) => {
+    setSearch(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => updateRef.current({ q: value }), 350);
+  };
   useEffect(() => {
     document.body.style.overflow = drawer ? 'hidden' : '';
     return () => {
@@ -81,14 +87,14 @@ export default function ProductCatalog({ categoryId }) {
   }, [drawer]);
 
   const query = { ...filters, q, sort, page, size: PAGE_SIZE, categoryId, categories: categoryId ? [] : filters.categories };
-  const result = useAsync(() => productService.list(query), [query]);
-  const facets = useAsync(() => productService.facets(categoryId), [categoryId]);
-  const categories = useAsync(() => (categoryId ? Promise.resolve(undefined) : categoryService.listPublic()), [categoryId]);
+  const result = useAsync((signal) => productService.list(query, signal), [query]);
+  const facets = useAsync((signal) => categoryId ? productService.facets(categoryId, signal) : productService.filterOptions(signal), [categoryId]);
+  const categories = facets.data?.categories;
 
   const chips = [
     ...(categoryId ? [] : filters.categories).map((id) => ({
       key: `c${id}`,
-      label: categories.data?.find((c) => c._id === id)?.name ?? 'Danh mục',
+      label: categories?.find((c) => c._id === id)?.name ?? 'Danh mục',
       remove: () => update({ categories: filters.categories.filter((x) => x !== id) }),
     })),
     ...filters.brands.map((b) => ({ key: `b${b}`, label: b, remove: () => update({ brands: filters.brands.filter((x) => x !== b) }) })),
@@ -99,7 +105,7 @@ export default function ProductCatalog({ categoryId }) {
       ? [
           {
             key: 'price',
-            label: `${filters.minPrice ? formatVND(filters.minPrice) : '0 ₫'} – ${filters.maxPrice ? formatVND(filters.maxPrice) : '∞'}`,
+            label: `${filters.minPrice != null ? formatVND(filters.minPrice) : '0 ₫'} – ${filters.maxPrice != null ? formatVND(filters.maxPrice) : '∞'}`,
             remove: () => update({ minPrice: undefined, maxPrice: undefined }),
           },
         ]
@@ -107,18 +113,21 @@ export default function ProductCatalog({ categoryId }) {
     ...(filters.inStock ? [{ key: 'stock', label: 'Còn hàng', remove: () => update({ inStock: false }) }] : []),
   ];
 
-  const filterPanel = (
+  const filterPanel = facets.error ? <ErrorState message={facets.error.message} onRetry={facets.reload} /> : facets.loading ? <p className="p-4 text-sm text-muted">Đang tải bộ lọc…</p> : (
     <ProductFilters
       value={filters}
       onChange={(patch) => update(patch)}
       onReset={reset}
       facets={facets.data}
-      categories={categoryId ? undefined : categories.data}
+      categories={categoryId ? undefined : categories}
       activeCount={chips.length}
     />
   );
 
   const data = result.data;
+  useEffect(() => {
+    if (data && data.page > Math.max(1, data.totalPages)) updateRef.current({ page: Math.max(1, data.totalPages) });
+  }, [data]);
   const goPage = (p) => {
     update({ page: p });
     document.getElementById('catalog-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -132,7 +141,7 @@ export default function ProductCatalog({ categoryId }) {
 
       <div className="min-w-0">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, thương hiệu…" className="flex-1" label="Tìm kiếm sản phẩm" />
+          <SearchInput value={search} onChange={changeSearch} placeholder="Tìm theo tên, thương hiệu…" className="flex-1" label="Tìm kiếm sản phẩm" />
           <div className="flex gap-2">
             <Button variant="outline" className="lg:hidden" icon={<SlidersHorizontal size={16} />} onClick={() => setDrawer(true)}>
               Bộ lọc{chips.length ? ` (${chips.length})` : ''}
@@ -150,7 +159,7 @@ export default function ProductCatalog({ categoryId }) {
 
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <p className="mr-2 text-sm text-muted" aria-live="polite">
-            {result.loading && !data ? 'Đang tải…' : <><span className="font-semibold text-ink">{data?.totalElements ?? 0}</span> sản phẩm{q && <> cho “<span className="font-semibold text-ink">{q}</span>”</>}</>}
+            {result.error ? 'Không thể tải kết quả' : result.loading ? 'Đang tải…' : <><span className="font-semibold text-ink">{data?.totalElements ?? 0}</span> sản phẩm{q && <> cho “<span className="font-semibold text-ink">{q}</span>”</>}</>}
           </p>
           {chips.map((c) => (
             <button key={c.key} onClick={c.remove} className="inline-flex items-center gap-1.5 rounded-full bg-mint/70 py-1 pr-2 pl-3 text-[13px] font-medium text-primary transition hover:bg-mint" aria-label={`Bỏ lọc ${c.label}`}>
@@ -176,7 +185,7 @@ export default function ProductCatalog({ categoryId }) {
               description="Hãy thử bỏ bớt bộ lọc, đổi từ khóa hoặc chọn khoảng giá khác. Lưu ý: size và màu phải cùng thuộc một phân loại còn bán."
               action={
                 <>
-                  <Button variant="outline" onClick={() => setSearch('')} disabled={!q}>
+                  <Button variant="outline" onClick={() => changeSearch('')} disabled={!q}>
                     Xóa từ khóa
                   </Button>
                   <Button onClick={reset} disabled={!chips.length}>
@@ -196,7 +205,7 @@ export default function ProductCatalog({ categoryId }) {
         )}
       </div>
 
-      {drawer && (
+      {drawer && createPortal(
         <div className="fixed inset-0 z-[85] lg:hidden">
           <div className="absolute inset-0 animate-fade-in bg-[#1f2a26]/40" onClick={() => setDrawer(false)} aria-hidden />
           <div className="absolute inset-y-0 right-0 flex w-[90%] max-w-[380px] animate-slide-right flex-col bg-white shadow-lift" role="dialog" aria-modal="true" aria-label="Bộ lọc sản phẩm">
@@ -209,11 +218,12 @@ export default function ProductCatalog({ categoryId }) {
             <div className="flex-1 overflow-y-auto px-5 py-3">{filterPanel}</div>
             <div className="border-t border-line p-4">
               <Button block onClick={() => setDrawer(false)}>
-                Xem {data?.totalElements ?? 0} sản phẩm
+                Xem {data?.totalElements ?? '—'} sản phẩm
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -1,19 +1,10 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn, resolveImage } from '@/utils/format';
-/** When a product has a single photo, add presentational close-up and reverse views of it. */
+import { cn, resolveImage, handleImageError } from '@/utils/format';
 function buildViews(images) {
-  if (images.length >= 2) return images.map((src, i) => ({ src, label: `Ảnh ${i + 1}` }));
-  const src = images[0] ?? '';
-  return [
-    { src, label: 'Toàn cảnh' },
-    { src, style: 'detail', label: 'Cận cảnh chất liệu' },
-    { src, style: 'mirror', label: 'Góc nhìn đối diện' },
-  ];
+  const paths = images?.length ? images : [''];
+  return paths.map((src, index) => ({ src, label: 'Ảnh ' + (index + 1) }));
 }
-
-const viewClass = (style) =>
-  style === 'detail' ? 'scale-[1.9] origin-[38%_58%]' : style === 'mirror' ? '-scale-x-100' : '';
 
 export default function ProductGallery({ images, name }) {
   const views = buildViews(images);
@@ -41,7 +32,7 @@ export default function ProductGallery({ images, name }) {
               i === index ? 'ring-2 ring-primary' : 'ring-line hover:ring-[#cfc6ba]',
             )}
           >
-            <img src={resolveImage(v.src)} alt="" className={cn('h-full w-full object-cover', viewClass(v.style))} />
+            <img src={resolveImage(v.src)} onError={handleImageError} alt="" className="h-full w-full object-cover" />
           </button>
         ))}
       </div>
@@ -51,17 +42,17 @@ export default function ProductGallery({ images, name }) {
           onMouseMove={onMove}
           onMouseLeave={() => setZoom(null)}
         >
-          <div className={cn('h-full w-full transition-transform duration-300', viewClass(current.style))}>
+          <div className="h-full w-full transition-transform duration-300">
             <img
               key={index}
-              src={resolveImage(current.src)}
+              src={resolveImage(current.src)} onError={handleImageError}
               alt={`${name} – ${current.label}`}
               className="h-full w-full animate-fade-in object-cover transition-transform duration-200"
               style={zoom ? { transform: 'scale(1.6)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
             />
           </div>
           <span className="absolute bottom-4 left-4 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-ink backdrop-blur">
-            {index + 1} / {views.length} · {current.label}
+            {Math.min(index + 1, views.length)} / {views.length} · {current.label}
           </span>
         </div>
         {views.length > 1 && (

@@ -41,10 +41,12 @@ class ReviewQueries {
 	private static final String PRODUCT_FALLBACK = "Sản phẩm đã xóa";
 	private final MongoTemplate mongo;
 	private final CatalogQueries catalog;
+	private final CatalogImages images;
 
-	ReviewQueries(MongoTemplate mongo, CatalogQueries catalog) {
+	ReviewQueries(MongoTemplate mongo, CatalogQueries catalog, CatalogImages images) {
 		this.mongo = mongo;
 		this.catalog = catalog;
+		this.images = images;
 	}
 
 	void requireCreationIndex() {
@@ -211,7 +213,7 @@ class ReviewQueries {
 
 	private AdminReview adminRow(Document row) {
 		Document product = row.get("product", Document.class);
-		String image = CatalogImages.resolve(product == null ? null : product.getList("images", String.class)).getFirst();
+		String image = this.images.resolve(product == null ? null : product.getList("images", String.class)).getFirst();
 		return new AdminReview(response(read(row)), name(product, "name", PRODUCT_FALLBACK), image,
 				name(row.get("author", Document.class), "fullName", CUSTOMER_FALLBACK),
 				name(row.get("purchase", Document.class), "orderCode", ""));

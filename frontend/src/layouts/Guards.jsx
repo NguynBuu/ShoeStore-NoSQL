@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { ShieldX } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { LinkButton } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 
 function Forbidden({ message }) {
   return (
@@ -17,19 +17,25 @@ function Forbidden({ message }) {
   );
 }
 
-/** Prototype-only route guard; real authorization is enforced by the Spring Boot API. */
-export function RequireCustomer() {
-  const { user } = useAuth();
+function RequireRole({ role, message }) {
+  const { user, loading, sessionError, retrySession, logout } = useAuth();
   const location = useLocation();
+  if (loading) return <PageLoader label="Đang xác minh phiên đăng nhập…" />;
+  if (sessionError) return (
+    <div className="container-shop py-10 text-center">
+      <ErrorState message={sessionError.message} onRetry={retrySession} />
+      <LinkButton to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} variant="outline" onClick={logout}>Đăng nhập lại</LinkButton>
+    </div>
+  );
   if (!user) return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
-  if (user.role !== 'CUSTOMER') return <Forbidden message="Trang này chỉ dành cho tài khoản khách hàng. Vui lòng sử dụng trang quản trị." />;
+  if (user.role !== role) return <Forbidden message={message} />;
   return <Outlet />;
 }
 
+export function RequireCustomer() {
+  return <RequireRole role="CUSTOMER" message="Trang này chỉ dành cho tài khoản khách hàng. Vui lòng sử dụng trang quản trị." />;
+}
+
 export function RequireAdmin() {
-  const { user } = useAuth();
-  const location = useLocation();
-  if (!user) return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
-  if (user.role !== 'ADMIN') return <Forbidden message="Khu vực quản trị chỉ dành cho quản trị viên của ShoeStore." />;
-  return <Outlet />;
+  return <RequireRole role="ADMIN" message="Khu vực quản trị chỉ dành cho quản trị viên của ShoeStore." />;
 }

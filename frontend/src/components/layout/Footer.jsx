@@ -1,18 +1,12 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { Clock, Mail, MapPin, Phone, RotateCcw } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { STORE } from '@/constants';
 import { useAsync } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
-import { resetDemoData } from '@/services/db';
-import { useToast } from '@/context/ToastContext';
-import { ConfirmDialog } from '@/components/ui/Modal';
 import Logo from './Logo';
 
 export default function Footer() {
-  const categories = useAsync(() => categoryService.listPublic(), []);
-  const toast = useToast();
-  const [confirm, setConfirm] = useState(false);
+  const categories = useAsync((signal) => categoryService.listPublic(signal), []);
   return (
     <footer className="mt-20 border-t border-line bg-white">
       <div className="bg-brand-gradient-soft">
@@ -44,6 +38,7 @@ export default function Footer() {
           <div>
             <h3 className="text-sm font-semibold tracking-[0.12em] text-ink uppercase">Danh mục</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
+              {categories.error && <li className="text-danger">{categories.error.message} <button onClick={categories.reload} className="underline">Thử lại</button></li>}
               {categories.data?.map((c) => (
                 <li key={c._id}>
                   <Link to={`/categories/${c._id}`} className="text-muted transition hover:text-primary">
@@ -80,23 +75,7 @@ export default function Footer() {
       </div>
       <div className="container-shop flex flex-col items-center justify-between gap-3 py-5 text-[13px] text-muted sm:flex-row">
         <p>© {new Date().getFullYear()} ShoeStore. Bảo lưu mọi quyền.</p>
-        <button onClick={() => setConfirm(true)} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-cream hover:text-primary">
-          <RotateCcw size={13} /> Khôi phục dữ liệu demo
-        </button>
       </div>
-      <ConfirmDialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Khôi phục dữ liệu demo?"
-        message="Toàn bộ thay đổi trong bản mẫu (đơn hàng, giỏ hàng, tồn kho, đánh giá, tài khoản mới) sẽ được đặt lại về dữ liệu ban đầu và bạn sẽ được đăng xuất."
-        confirmLabel="Khôi phục"
-        tone="danger"
-        onConfirm={() => {
-          resetDemoData();
-          setConfirm(false);
-          toast.success('Đã khôi phục dữ liệu demo');
-        }}
-      />
     </footer>
   );
 }

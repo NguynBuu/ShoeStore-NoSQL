@@ -57,6 +57,7 @@ export function PasswordField(props) {
       right={
         <button
           type="button"
+          disabled={props.disabled}
           onClick={() => setShow((s) => !s)}
           className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-ink"
           aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}

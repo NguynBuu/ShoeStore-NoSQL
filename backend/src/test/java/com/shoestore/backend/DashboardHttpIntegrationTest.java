@@ -182,7 +182,7 @@ class DashboardHttpIntegrationTest {
 				tops.stream().map(row -> number(row, "revenue")).toList());
 		assertEquals("Inactive snapshot B", tops.get(1).getString("name"));
 		assertEquals("Missing snapshot C", tops.get(2).getString("name"));
-		assertEquals("/images/products/nike-air-force-1.jpg", tops.get(2).getString("image"));
+		assertEquals("/uploads/products/nike-air-force-1.jpg", tops.get(2).getString("image"));
 		assertEquals("Changed catalog name", tops.getFirst().getString("name"));
 
 		var recent = list(dashboard, "recentOrders");
@@ -321,7 +321,7 @@ class DashboardHttpIntegrationTest {
 		var id = new ObjectId();
 		mongo.getCollection("products").insertOne(new Document("_id", id).append("name", name)
 				.append("status", active).append("categoryId", category).append("price", 125_000L)
-				.append("images", List.of("/images/products/nike-air-force-1.jpg")).append("variants", variants));
+				.append("images", List.of("/uploads/products/nike-air-force-1.jpg")).append("variants", variants));
 		return id;
 	}
 
@@ -350,7 +350,7 @@ class DashboardHttpIntegrationTest {
 
 	private Document item(ObjectId id, String sku, String name, int quantity, long unitPrice) {
 		return new Document("productId", id).append("sku", sku).append("productName", name)
-				.append("image", "/images/products/nike-air-force-1.jpg").append("quantity", quantity)
+				.append("image", "/uploads/products/nike-air-force-1.jpg").append("quantity", quantity)
 				.append("unitPrice", unitPrice).append("totalPrice", Math.multiplyExact(unitPrice, quantity));
 	}
 

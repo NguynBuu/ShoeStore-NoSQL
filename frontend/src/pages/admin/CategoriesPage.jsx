@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff, FolderTree, PencilLine, Plus, Trash2 } from 'lucide-react';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
-import { categoryService } from '@/services/categoryService';
+import { categoryService } from '@/services/categoryService.mock';
 import { ApiError } from '@/services/http';
 import { useToast } from '@/context/ToastContext';
 import { formatDate, shortId } from '@/utils/format';

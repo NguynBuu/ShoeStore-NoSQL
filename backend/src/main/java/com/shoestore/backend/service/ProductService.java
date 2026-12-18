@@ -40,14 +40,16 @@ public class ProductService {
 	private final MongoTemplate mongo;
 	private final CatalogQueries queries;
 	private final Validator validator;
+	private final CatalogMapper mapper;
 
 	ProductService(ProductRepository products, CategoryService categories, MongoTemplate mongo,
-			CatalogQueries queries, Validator validator) {
+			CatalogQueries queries, Validator validator, CatalogMapper mapper) {
 		this.products = products;
 		this.categories = categories;
 		this.mongo = mongo;
 		this.queries = queries;
 		this.validator = validator;
+		this.mapper = mapper;
 	}
 
 	public PageResponse<ProductCardResponse> listPublic(ProductSearchRequest request) {
@@ -66,7 +68,7 @@ public class ProductService {
 		Product product = requireVisibleProduct(id);
 		Category category = categories.requirePublic(product.getCategoryId());
 		List<ObjectId> ids = List.of(product.getId());
-		return new ProductDetailResponse(CatalogMapper.product(product, category, true),
+		return new ProductDetailResponse(mapper.product(product, category, true),
 				categories.responses(List.of(category), true).getFirst(),
 				queries.ratings(ids).getOrDefault(product.getId(), CatalogMapper.NO_RATINGS),
 				queries.sold(ids, null).getOrDefault(product.getId(), 0L));
@@ -159,13 +161,13 @@ public class ProductService {
 		List<ObjectId> categoryIds = rows.stream().map(Product::getCategoryId).distinct().toList();
 		Map<ObjectId, Category> byId = mongo.find(Query.query(Criteria.where("_id").in(categoryIds)), Category.class)
 				.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
-		return PageResponse.of(rows.stream().map(product -> CatalogMapper.product(product, byId.get(product.getCategoryId()), false))
+		return PageResponse.of(rows.stream().map(product -> mapper.product(product, byId.get(product.getCategoryId()), false))
 				.toList(), current, limit, total);
 	}
 
 	public ProductData getAdmin(String id) {
 		Product product = requireProduct(id);
-		return CatalogMapper.product(product, categories.requireCategory(product.getCategoryId()), false);
+		return mapper.product(product, categories.requireCategory(product.getCategoryId()), false);
 	}
 
 	public ProductData create(ProductRequest request) {
@@ -174,7 +176,7 @@ public class ProductService {
 		Product product = prepare(request, category, null);
 		product.setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
 		product.setUpdatedAt(product.getCreatedAt());
-		return CatalogMapper.product(products.insert(product), category, false);
+		return mapper.product(products.insert(product), category, false);
 	}
 
 	public ProductData update(String id, ProductRequest request) {
@@ -186,7 +188,7 @@ public class ProductService {
 				.set("description", next.getDescription()).set("categoryId", next.getCategoryId())
 				.set("gender", next.getGender()).set("price", next.getPrice()).set("attributes", next.getAttributes())
 				.set("images", next.getImages()).set("variants", next.getVariants()).set("status", next.getStatus());
-		return CatalogMapper.product(applyChange(current, change), category, false);
+		return mapper.product(applyChange(current, change), category, false);
 	}
 
 	public ProductData discontinue(String id) {
@@ -201,7 +203,7 @@ public class ProductService {
 		Product product = requireProduct(id);
 		Category category = categories.requireCategory(product.getCategoryId());
 		requireActiveVariant(active, product.getVariants());
-		return CatalogMapper.product(applyChange(product, Update.update("status", active)), category, false);
+		return mapper.product(applyChange(product, Update.update("status", active)), category, false);
 	}
 
 	private Product prepare(ProductRequest request, Category category, Product current) {
@@ -215,7 +217,7 @@ public class ProductService {
 		result.setAttributes(request.attributes() == null ? Map.of() : request.attributes());
 		List<String> images = request.images() == null ? List.of() : request.images().stream().map(String::strip).distinct().toList();
 		if (!images.stream().allMatch(CatalogImages::validPath)) {
-			throw new BadRequestException("images", "Ảnh phải dùng đường dẫn /images/ hoặc URL HTTP(S) hợp lệ.");
+			throw new BadRequestException("images", "Ảnh phải dùng đường dẫn /uploads/products/, /images/ hoặc URL HTTP(S) hợp lệ.");
 		}
 		result.setImages(images);
 		result.setStatus(request.status() != null ? request.status().active() : current == null || Boolean.TRUE.equals(current.getStatus()));
@@ -338,7 +340,7 @@ public class ProductService {
 		Map<ObjectId, Category> byId = scope.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
 		var ratings = queries.ratings(ids);
 		var sold = queries.sold(ids, null);
-		return rows.stream().map(product -> CatalogMapper.card(product, byId.get(product.getCategoryId()),
+		return rows.stream().map(product -> mapper.card(product, byId.get(product.getCategoryId()),
 				ratings.getOrDefault(product.getId(), CatalogMapper.NO_RATINGS),
 				sold.getOrDefault(product.getId(), 0L))).toList();
 	}

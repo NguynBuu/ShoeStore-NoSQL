@@ -6,6 +6,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -352,13 +354,50 @@ class Phase4HttpIntegrationTest {
 		var review = request("GET", "/products/030000000000000000000001", null, null, 200);
 		assertEquals(5.0, review.document("rating").get("average", Number.class).doubleValue());
 		assertEquals(6, review.body().get("sold", Number.class).longValue());
-		var cross = request("GET", "/products?q=Converse%20Chuck%20Taylor&sizes=41&colors=Kem", null, null, 200).body();
+		assertEquals(List.of("/uploads/products/nike-air-force-1.jpg"), review.document("product").getList("images", String.class));
+		var matching = request("GET", "/products?q=Converse%20Chuck%2070&sizes=38&colors=Kem", null, null, 200).body();
+		assertEquals(1, matching.getList("content", Document.class).size());
+		var cross = request("GET", "/products?q=Converse%20Chuck%2070&sizes=41&colors=Kem", null, null, 200).body();
 		assertTrue(cross.getList("content", Document.class).isEmpty());
 		var page = request("GET", "/products?page=2&size=3&sort=price-asc", null, null, 200).body();
 		assertEquals(2, page.getInteger("page"));
 		var rows = page.getList("content", Document.class);
 		assertEquals(3, rows.size());
 		assertTrue(rows.getFirst().get("price", Number.class).longValue() <= rows.getLast().get("price", Number.class).longValue());
+	}
+
+	@Test
+	void productImagesArePublicReadOnlyAndConfinedToStorage() throws Exception {
+		try (var files = Files.list(Path.of("../uploads/products"))) {
+			var images = files.filter(Files::isRegularFile).sorted().toList();
+			assertEquals(24, images.size());
+			for (Path image : images) {
+				var path = "/uploads/products/" + image.getFileName();
+				var get = imageRequest("GET", path);
+				assertEquals(200, get.statusCode(), path);
+				assertEquals("image/jpeg", get.headers().firstValue("Content-Type").orElseThrow());
+				assertArrayEquals(Files.readAllBytes(image), get.body());
+				var head = imageRequest("HEAD", path);
+				assertEquals(200, head.statusCode(), path);
+				assertEquals("image/jpeg", head.headers().firstValue("Content-Type").orElseThrow());
+				assertEquals(Files.size(image), head.headers().firstValueAsLong("Content-Length").orElseThrow());
+				assertEquals(0, head.body().length);
+			}
+		}
+		assertEquals(404, imageRequest("GET", "/uploads/products/missing.jpg").statusCode());
+		assertEquals(404, imageRequest("HEAD", "/uploads/products/missing.jpg").statusCode());
+		for (String path : List.of("/uploads/products/../../README.md", "/uploads/products/%2e%2e/README.md",
+				"/uploads/products/%2e%2e%2fREADME.md", "/uploads/products/..%5cREADME.md",
+				"/uploads/products/foo.txt", "/uploads/README.md")) {
+			assertTrue(imageRequest("GET", path).statusCode() >= 400, path);
+		}
+		assertTrue(imageRequest("POST", "/uploads/products/nike-air-force-1.jpg").statusCode() >= 400);
+	}
+
+	private HttpResponse<byte[]> imageRequest(String method, String path) throws Exception {
+		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+				.timeout(Duration.ofSeconds(10)).method(method, HttpRequest.BodyPublishers.noBody()).build();
+		return http.send(request, HttpResponse.BodyHandlers.ofByteArray());
 	}
 
 	private Response login(String email, String password) throws Exception {

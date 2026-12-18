@@ -420,7 +420,7 @@ class OrderLifecycleHttpIntegrationTest {
 		mongo.getCollection("products").insertOne(new Document("_id", id).append("name", "Order Test Shoe")
 				.append("description", "").append("attributes", new Document()).append("brand", "Fixture").append("gender", "UNISEX")
 				.append("categoryId", category).append("price", 125_000L).append("status", true)
-				.append("createdAt", now).append("updatedAt", now).append("images", List.of("/images/sp001-side.jpg"))
+				.append("createdAt", now).append("updatedAt", now).append("images", List.of("/uploads/products/nike-air-force-1.jpg"))
 				.append("variants", List.of(variant(product, 0, stockA), variant(product, 1, stockB))));
 		return product;
 	}

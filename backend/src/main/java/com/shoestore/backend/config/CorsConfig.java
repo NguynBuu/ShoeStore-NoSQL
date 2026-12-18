@@ -22,6 +22,9 @@ public class CorsConfig {
 		config.setMaxAge(600L);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", config);
+		var images = new CorsConfiguration(config);
+		images.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS"));
+		source.registerCorsConfiguration("/uploads/products/**", images);
 		return source;
 	}
 }

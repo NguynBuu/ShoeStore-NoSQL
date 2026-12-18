@@ -31,12 +31,14 @@ public class CategoryService {
 	private final MongoTemplate mongo;
 	private final CatalogQueries queries;
 	private final Validator validator;
+	private final CatalogMapper mapper;
 
-	CategoryService(CategoryRepository categories, MongoTemplate mongo, CatalogQueries queries, Validator validator) {
+	CategoryService(CategoryRepository categories, MongoTemplate mongo, CatalogQueries queries, Validator validator, CatalogMapper mapper) {
 		this.categories = categories;
 		this.mongo = mongo;
 		this.queries = queries;
 		this.validator = validator;
+		this.mapper = mapper;
 	}
 
 	public List<CategoryResponse> listPublic() {
@@ -82,7 +84,7 @@ public class CategoryService {
 		category.setDescription(CatalogRules.clean(request.description()));
 		category.setStatus(request.status() == null || request.status().active());
 		category.setCreatedAt(Instant.now());
-		return CatalogMapper.category(categories.insert(category), 0, null);
+		return mapper.category(categories.insert(category), 0, null);
 	}
 
 	public CategoryResponse update(String id, CategoryRequest request) {
@@ -117,7 +119,7 @@ public class CategoryService {
 				.stream().collect(Collectors.toMap(row -> row.getObjectId("_id"), Function.identity()));
 		return rows.stream().map(category -> {
 			Document row = data.get(category.getId());
-			return CatalogMapper.category(category, row == null ? 0 : CatalogQueries.number(row, "count"),
+			return mapper.category(category, row == null ? 0 : CatalogQueries.number(row, "count"),
 					row == null ? null : row.getList("images", String.class));
 		}).toList();
 	}

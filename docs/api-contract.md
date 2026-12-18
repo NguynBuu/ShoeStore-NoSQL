@@ -95,7 +95,7 @@ Chi tiết giữ biến thể hết hàng và trạng thái từng biến thể 
 
 ## Danh mục, sản phẩm và tồn kho dành cho Admin
 
-Các đường dẫn sau đã triển khai và yêu cầu `ROLE_ADMIN`. `ProductRequest` gồm `categoryId,name,brand,description,gender,price,attributes,images,variants,status`, mỗi biến thể có `sku,size,color,stock,status`. Danh mục có tên chuẩn hóa tối đa 60 ký tự, mô tả tùy chọn và mặc định ACTIVE khi tạo. Sản phẩm yêu cầu tên, thương hiệu, danh mục tồn tại, giá nguyên dương và ít nhất một biến thể. Sản phẩm ACTIVE cần ít nhất một biến thể ACTIVE. SKU chuẩn hóa không được trùng. Cặp size–màu duy nhất trong sản phẩm. Ảnh nhận `/images/...` hoặc URL HTTP(S).
+Các đường dẫn sau đã triển khai và yêu cầu `ROLE_ADMIN`. `ProductRequest` gồm `categoryId,name,brand,description,gender,price,attributes,images,variants,status`, mỗi biến thể có `sku,size,color,stock,status`. Danh mục có tên chuẩn hóa tối đa 60 ký tự, mô tả tùy chọn và mặc định ACTIVE khi tạo. Sản phẩm yêu cầu tên, thương hiệu, danh mục tồn tại, giá nguyên dương và ít nhất một biến thể. Sản phẩm ACTIVE cần ít nhất một biến thể ACTIVE. SKU chuẩn hóa không được trùng. Cặp size–màu duy nhất trong sản phẩm. Ảnh nhận `/uploads/products/<filename>`, `/images/...` hoặc URL HTTP(S). Ảnh uploads phục vụ GET/HEAD công khai từ Backend, file thiếu trả 404.
 
 | Method và endpoint | Quyền | Request | Response |
 | --- | --- | --- | --- |

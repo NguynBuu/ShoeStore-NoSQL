@@ -29,7 +29,6 @@ import org.bson.BsonArray;
 import org.bson.BsonDateTime;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
-import org.bson.BsonNull;
 import org.bson.BsonObjectId;
 import org.bson.BsonString;
 import org.bson.Document;
@@ -77,6 +76,7 @@ class CheckoutReplicaTool {
         Path root = Path.of(args[2]).toRealPath();
         String archiveName = args.length > 3 ? args[3] : "-";
         String confirmation = args.length > 4 ? args[4] : "-";
+        String syncConfirmation = args.length > 5 ? args[5] : "-";
         if ("officialsnapshot".equals(action) || "backuporiginal".equals(action)) {
             try (var client = MongoClients.create("mongodb://127.0.0.1:27017" + OPTIONS)) {
                 var database = client.getDatabase(OFFICIAL);
@@ -111,7 +111,13 @@ class CheckoutReplicaTool {
                         case "backupdemo" -> exportArchive(root, client, database, true);
                         case "restorecheck" -> restoreCheck(root, client, archiveName);
                         case "applyindexes" -> installIndexes(root, database, true);
-                        case "syncimages" -> syncImages(root, database);
+                        case "syncimages" -> syncImages(root, client, database, archiveName, syncConfirmation);
+                        case "verifyseed" -> {
+                            var rows = seedRows(root);
+                            validateImageMapping(root, rows);
+                            verifySeed(root, client, rows);
+                        }
+                        case "verifysyncimages" -> verifySyncImages(root, client, archiveName);
                         case "demosnapshot" -> {
                             printSnapshot(database);
                             verifyIndexes(indexCommands(root, true), database);
@@ -210,6 +216,7 @@ class CheckoutReplicaTool {
             return;
         }
         var rows = "-".equals(archiveName) ? seedRows(root) : archiveRows(root, archiveName);
+        if ("-".equals(archiveName)) validateImageMapping(root, rows);
         hydrate(client, db, rows);
         installIndexes(root, db, profile == Profile.DEMO);
         System.out.printf("%s initialized, documents=%d%n", db.getName(), rows.values().stream().mapToInt(List::size).sum());
@@ -251,7 +258,10 @@ class CheckoutReplicaTool {
     }
 
     private static void restoreCheck(Path root, MongoClient client, String archiveName) throws Exception {
-        var rows = archiveRows(root, archiveName);
+        verifySeed(root, client, archiveRows(root, archiveName));
+    }
+
+    private static void verifySeed(Path root, MongoClient client, Map<String, List<BsonDocument>> rows) throws Exception {
         String name = RESTORE_PREFIX + newId();
         var sandbox = client.getDatabase(name);
         if (sandbox.listCollectionNames().first() != null) throw new IllegalStateException("Restore target exists");
@@ -260,7 +270,8 @@ class CheckoutReplicaTool {
             installIndexes(root, sandbox, true);
             for (String item : COLLECTIONS) {
                 var actual = collection(sandbox, item).find().sort(BY_ID).into(new ArrayList<>());
-                if (!rows.get(item).equals(actual)) throw new IllegalStateException("Restore BSON mismatch: " + item);
+                var expected = rows.get(item).stream().sorted(java.util.Comparator.comparing(row -> row.getObjectId("_id").getValue())).toList();
+                if (!expected.equals(actual)) throw new IllegalStateException("Restore BSON mismatch: " + item);
             }
             System.out.printf("Restore verified on %s: %d documents, BSON and required indexes verified.%n",
                     name, rows.values().stream().mapToInt(List::size).sum());
@@ -269,7 +280,7 @@ class CheckoutReplicaTool {
         }
     }
 
-    private static void exportArchive(Path root, MongoClient client, MongoDatabase db, boolean replica) throws Exception {
+    private static String exportArchive(Path root, MongoClient client, MongoDatabase db, boolean replica) throws Exception {
         requireCollections(db);
         Path folder = Files.createDirectory(backupRoot(root).resolve(db.getName() + "-" + newId()));
         Document meta = new Document();
@@ -305,6 +316,7 @@ class CheckoutReplicaTool {
         Files.writeString(folder.resolve("manifest.json"), new Document("format", FORMAT).append("source", db.getName())
                 .append("createdAt", Instant.now().toString()).append("collections", meta).toJson(EXTENDED));
         System.out.println("Backup archive: " + folder.getFileName());
+        return folder.getFileName().toString();
     }
 
     private static Map<String, List<BsonDocument>> archiveRows(Path root, String name) throws Exception {
@@ -410,61 +422,216 @@ class CheckoutReplicaTool {
         }
     }
 
-    private static void syncImages(Path root, MongoDatabase database) throws Exception {
-        if (!DEMO.equals(database.getName())) throw new IllegalStateException("Images can only be synchronized in the demo");
-        var source = seedRows(root).get("products");
+    private static void validateImageMapping(Path root, Map<String, List<BsonDocument>> rows) throws Exception {
         var mappings = BsonArray.parse(Files.readString(root.resolve("scripts/demo-image-mapping.json")));
-        var publicDir = root.getParent().resolve("frontend/public").toRealPath();
-        var byId = new LinkedHashMap<ObjectId, Map<String, String>>();
+        Path uploads = root.getParent().resolve("uploads/products").toRealPath();
+        var assets = new LinkedHashMap<BsonObjectId, BsonString>();
+        var used = new java.util.HashSet<String>();
         for (var value : mappings) {
             var entry = value.asDocument();
-            ObjectId id = new ObjectId(entry.getString("productId").getValue());
-            String original = entry.getString("sourcePath").getValue();
+            var id = new BsonObjectId(new ObjectId(entry.getString("productId").getValue()));
             String asset = entry.getString("assetPath").getValue();
-            boolean fromSeed = source.stream().anyMatch(row -> id.equals(row.getObjectId("_id").getValue())
-                    && row.getArray("images").contains(new BsonString(original)));
-            if (!fromSeed || !asset.matches("/images/products/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp)")) {
-                throw new IllegalStateException("Image manifest does not match a known product or static path");
+            if (!asset.matches("/uploads/products/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp)") || !used.add(asset)
+                    || assets.putIfAbsent(id, new BsonString(asset)) != null) {
+                throw new IllegalStateException("Invalid or duplicate image mapping: " + id);
             }
-            Path file = publicDir.resolve(asset.substring(1)).toRealPath();
-            if (!file.startsWith(publicDir) || !Files.isRegularFile(file)
+            Path file = uploads.resolve(asset.substring("/uploads/products/".length())).toRealPath();
+            if (!file.getParent().equals(uploads) || !Files.isRegularFile(file)
                     || !file.getFileName().toString().equals(Path.of(asset.substring(1)).getFileName().toString())) {
-                throw new IllegalStateException("Unexpected static image path");
-            }
-            if (byId.computeIfAbsent(id, ignored -> new LinkedHashMap<>()).putIfAbsent(original, asset) != null) {
-                throw new IllegalStateException("Duplicate image mapping for " + id);
+                throw new IllegalStateException("Unexpected product image path");
             }
         }
+        var products = new LinkedHashMap<BsonObjectId, BsonDocument>();
+        for (var row : rows.get("products")) {
+            var id = row.getObjectId("_id");
+            if (!row.getArray("images").equals(new BsonArray(List.of(Objects.requireNonNull(assets.get(id)))))) {
+                throw new IllegalStateException("Seed image differs from manifest: " + id);
+            }
+            products.put(id, row);
+        }
+        if (!products.keySet().equals(assets.keySet())) throw new IllegalStateException("Unexpected manifest product IDs");
+        for (var row : rows.get("orders")) {
+            for (var itemValue : row.getArray("items")) {
+                var item = itemValue.asDocument();
+                var product = products.get(item.getObjectId("productId"));
+                boolean valid = product != null && product.getArray("images").contains(item.get("image"))
+                        && product.get("name").equals(item.get("productName"))
+                        && product.getArray("variants").stream().map(value -> value.asDocument())
+                                .anyMatch(v -> v.get("sku").equals(item.get("sku")) && v.get("size").equals(item.get("size"))
+                                        && v.get("color").equals(item.get("color")));
+                if (!valid) throw new IllegalStateException("Invalid seed order snapshot: " + row.getObjectId("_id"));
+            }
+        }
+        System.out.printf("Verified %d product image mappings and seed order snapshots.%n", assets.size());
+    }
 
-        var products = collection(database, "products");
-        int updated = 0;
-        int unchanged = 0;
-        int preserved = 0;
-        for (var fromSeed : source) {
-            BsonArray original = fromSeed.getArray("images");
-            var photoMap = byId.getOrDefault(fromSeed.getObjectId("_id").getValue(), Map.of());
-            var replacement = new BsonArray(original.stream().map(value -> photoMap.get(value.asString().getValue()))
-                    .filter(Objects::nonNull).distinct().map(BsonString::new).toList());
-            var identity = new BsonDocument("_id", fromSeed.getObjectId("_id"));
-            var current = products.find(identity).first();
-            if (current == null || !Objects.equals(current.get("name"), fromSeed.get("name"))) {
-                preserved++;
-            } else if (replacement.equals(current.get("images"))) {
-                unchanged++;
-            } else if (!original.equals(current.get("images"))) {
-                preserved++;
-            } else {
-                var previous = current.get("updatedAt", BsonNull.VALUE);
-                long next = previous.isDateTime() ? Math.max(Instant.now().toEpochMilli(), previous.asDateTime().getValue() + 1)
-                        : Instant.now().toEpochMilli();
-                identity.append("name", fromSeed.get("name")).append("images", original).append("updatedAt", previous);
-                var change = new BsonDocument("images", replacement).append("updatedAt", new BsonDateTime(next));
-                if (products.updateOne(identity, new BsonDocument("$set", change)).getModifiedCount() == 1) updated++;
-                else preserved++;
-            }
+    private static final List<String> PRODUCT_METADATA = List.of("name", "brand", "description", "gender", "attributes", "images");
+    private static final List<String> ITEM_METADATA = List.of("productName", "color", "image");
+
+    private static BsonDocument withoutMetadata(String collection, BsonDocument row) {
+        BsonDocument copy = BsonDocument.parse(row.toJson(EXTENDED));
+        if ("products".equals(collection)) {
+            PRODUCT_METADATA.forEach(copy::remove);
+            copy.remove("updatedAt");
+            copy.getArray("variants").forEach(value -> value.asDocument().remove("color"));
+        } else {
+            copy.getArray("items").forEach(value -> ITEM_METADATA.forEach(value.asDocument()::remove));
         }
-        System.out.printf("Images: updated=%d unchanged=%d preserved=%d; mapped source paths=%d%n",
-                updated, unchanged, preserved, mappings.size());
+        return copy;
+    }
+
+    private static boolean matchesSeed(String name, BsonDocument current, BsonDocument desired) {
+        if (current == null) return false;
+        if (!"products".equals(name)) return current.equals(desired);
+        var copy = current.clone();
+        copy.remove("updatedAt");
+        var expected = desired.clone();
+        expected.remove("updatedAt");
+        return copy.equals(expected);
+    }
+
+    private record ImageChange(String collection, BsonDocument before, BsonDocument desired) { }
+
+    private static List<ImageChange> imagePlan(MongoDatabase db, Map<String, List<BsonDocument>> desired,
+            Map<String, List<BsonDocument>> baseline) {
+        var changes = new ArrayList<ImageChange>();
+        int conflicts = 0;
+        for (String name : List.of("products", "orders")) {
+            int unchanged = 0;
+            int eligible = 0;
+            int blocked = 0;
+            var oldById = new LinkedHashMap<BsonObjectId, BsonDocument>();
+            if (baseline != null) baseline.get(name).forEach(row -> oldById.put(row.getObjectId("_id"), row));
+            var target = collection(db, name);
+            for (var row : desired.get(name)) {
+                var id = row.getObjectId("_id");
+                var filter = new BsonDocument("_id", id);
+                var current = target.find(filter).first();
+                var previous = oldById.get(id);
+                if (matchesSeed(name, current, row)) {
+                    unchanged++;
+                } else if (current != null && current.equals(previous)
+                        && withoutMetadata(name, current).equals(withoutMetadata(name, row))) {
+                    changes.add(new ImageChange(name, current, row));
+                    eligible++;
+                } else {
+                    blocked++;
+                    System.out.printf("Preserved %s %s (missing, altered or no verified baseline)%n", name, id.getValue());
+                }
+            }
+            conflicts += blocked;
+            System.out.printf("%s: matched=%d eligible=%d preserved=%d%n", name, unchanged, eligible, blocked);
+        }
+        if (conflicts != 0) throw new IllegalStateException("Sync requires a matching baseline for every differing seed document; no writes performed");
+        return changes;
+    }
+
+    private static void applyImageChanges(MongoClient client, MongoDatabase db, List<ImageChange> plan) {
+        try (var session = client.startSession()) {
+            session.startTransaction(SNAPSHOT);
+            for (var change : plan) {
+                var target = collection(db, change.collection());
+                var filter = new BsonDocument("_id", change.before().getObjectId("_id"));
+                if (!change.before().equals(target.find(session, filter).first())) {
+                    throw new IllegalStateException("Seed document changed since preview; transaction aborted");
+                }
+                var fields = new BsonDocument();
+                if ("products".equals(change.collection())) {
+                    PRODUCT_METADATA.forEach(key -> fields.put(key, change.desired().get(key)));
+                    fields.put("variants", change.desired().getArray("variants"));
+                    long previous = change.before().getDateTime("updatedAt").getValue();
+                    fields.put("updatedAt", new BsonDateTime(Math.max(Instant.now().toEpochMilli(), previous + 1)));
+                } else {
+                    fields.put("items", change.desired().getArray("items"));
+                }
+                if (target.updateOne(session, filter, new BsonDocument("$set", fields)).getModifiedCount() != 1) {
+                    throw new IllegalStateException("Seed document was not updated; transaction aborted");
+                }
+            }
+            session.commitTransaction();
+        }
+    }
+
+    private static void syncImages(Path root, MongoClient client, MongoDatabase database, String archiveName,
+            String confirmation) throws Exception {
+        if (!DEMO.equals(database.getName())) throw new IllegalStateException("Images can only be synchronized in the demo");
+        var desired = seedRows(root);
+        validateImageMapping(root, desired);
+        verifyIndexes(indexCommands(root, true), database);
+        var baseline = "-".equals(archiveName) ? null : archiveRows(root, archiveName);
+        var changes = imagePlan(database, desired, baseline);
+        if (changes.isEmpty()) {
+            System.out.println("Seed images and metadata already match; no writes or backup needed.");
+            return;
+        }
+        if (!DEMO.equals(confirmation)) {
+            System.out.printf("Preview only: %d seed documents eligible. Confirm with -ConfirmSync ShoeStore_demo.%n", changes.size());
+            return;
+        }
+        String backup = exportArchive(root, client, database, true);
+        restoreCheck(root, client, backup);
+        // Confirm that the preview still describes the backed-up and live state.
+        var backedUp = archiveRows(root, backup);
+        if (!changes.equals(imagePlan(database, desired, backedUp))) {
+            throw new IllegalStateException("State changed between preview and backup; no sync performed");
+        }
+        applyImageChanges(client, database, changes);
+        if (!imagePlan(database, desired, null).isEmpty()) throw new IllegalStateException("Unexpected post-sync differences");
+        verifyIndexes(indexCommands(root, true), database);
+        System.out.printf("Synchronized %d seed documents in one transaction.%n", changes.size());
+    }
+
+    private static void verifySyncImages(Path root, MongoClient client, String archiveName) throws Exception {
+        var desired = seedRows(root);
+        validateImageMapping(root, desired);
+        var baseline = archiveRows(root, archiveName);
+        var db = client.getDatabase(RESTORE_PREFIX + newId());
+        if (db.listCollectionNames().first() != null) throw new IllegalStateException("Sync verification target exists");
+        try {
+            hydrate(client, db, baseline);
+            installIndexes(root, db, true);
+            var plan = imagePlan(db, desired, baseline);
+            // Simulate an order created outside the seed and a concurrent modification to a seed document.
+            var orders = collection(db, "orders");
+            var extra = baseline.get("orders").getFirst().clone();
+            var extraId = new BsonObjectId(new ObjectId());
+            extra.put("_id", extraId);
+            extra.put("orderCode", new BsonString("SYNC-VERIFY-" + newId()));
+            extra.remove("idempotencyKey");
+            orders.insertOne(extra);
+            if (!plan.isEmpty()) {
+                var last = plan.getLast();
+                var target = collection(db, last.collection());
+                var filter = new BsonDocument("_id", last.before().getObjectId("_id"));
+                target.updateOne(filter, new BsonDocument("$set", new BsonDocument("syncVerification", new BsonInt32(1))));
+                boolean rejected = false;
+                try {
+                    applyImageChanges(client, db, plan);
+                } catch (IllegalStateException ex) {
+                    rejected = true;
+                }
+                if (!rejected) throw new IllegalStateException("Concurrent change was not rejected");
+                target.replaceOne(filter, last.before());
+                if (!plan.equals(imagePlan(db, desired, baseline))) {
+                    throw new IllegalStateException("Concurrent sync did not roll back all changes");
+                }
+                System.out.println("Verified concurrent-change rejection and rollback of the entire sync transaction.");
+            }
+            applyImageChanges(client, db, plan);
+            if (!imagePlan(db, desired, null).isEmpty()) throw new IllegalStateException("Sync replay not idempotent");
+            if (!extra.equals(orders.find(new BsonDocument("_id", extraId)).first())) {
+                throw new IllegalStateException("Order outside the seed was modified");
+            }
+            for (String name : COLLECTIONS) {
+                if (List.of("products", "orders").contains(name)) continue;
+                var actual = collection(db, name).find().sort(BY_ID).into(new ArrayList<>());
+                if (!baseline.get(name).equals(actual)) throw new IllegalStateException("Unexpected changes in " + name);
+            }
+            verifyIndexes(indexCommands(root, true), db);
+            System.out.printf("Verified isolated sync: %d patched seed documents, replay unchanged, other collections and indexes preserved.%n", plan.size());
+        } finally {
+            db.drop();
+        }
     }
 
     private static void printSnapshot(MongoDatabase db) throws Exception {

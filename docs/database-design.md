@@ -45,7 +45,7 @@ Extended JSON biểu diễn ObjectId bằng `$oid`, Date bằng `$date`, Int64 b
 | Array và document | `List<T>`, lớp nhúng hoặc `Map<String, Object>` | Ảnh, biến thể, dòng giỏ, dòng đơn, địa chỉ và thuộc tính linh hoạt. |
 | Trường tùy chọn vắng hoặc null | `null` | `completedAt`, `cancelledAt` và `cancelReason`. |
 
-DTO danh mục, sản phẩm và biến thể trả ObjectId dạng chuỗi hex, Instant dạng ISO 8601 UTC và ánh xạ Boolean sang `ACTIVE/INACTIVE`. DTO tài khoản trong tương lai dùng `ACTIVE/LOCKED` và loại hash khỏi response. Xem [đối chiếu 48 ảnh seed](image-mapping.md).
+DTO danh mục, sản phẩm và biến thể trả ObjectId dạng chuỗi hex, Instant dạng ISO 8601 UTC và ánh xạ Boolean sang `ACTIVE/INACTIVE`. DTO tài khoản trong tương lai dùng `ACTIVE/LOCKED` và loại hash khỏi response. Xem [đối chiếu 24 ảnh seed](image-mapping.md).
 
 ## Truy vấn danh mục và sản phẩm
 
@@ -171,4 +171,4 @@ Dashboard đọc doanh thu từ `orders.totalAmount` theo `completedAt` với `s
 
 ## Bản sao cho website demo
 
-`ShoeStore_demo` dùng replica set và dbPath riêng tại cổng 27019. Bản sao ban đầu có BSON khớp dữ liệu gốc và đủ 123 document trong sáu collection. Áp dụng bảy unique index nghiệp vụ và hai index truy vấn Dashboard trên bản sao. Đồng bộ ảnh chỉ cập nhật `products.images` và `products.updatedAt` ở demo. [Quy trình môi trường, backup và restore](local-development.md) · [Mapping ảnh](image-mapping.md)
+`ShoeStore_demo` dùng replica set và dbPath riêng tại cổng 27019. Bản sao ban đầu có BSON khớp dữ liệu gốc và đủ 123 document trong sáu collection. Áp dụng bảy unique index nghiệp vụ và hai index truy vấn Dashboard trên bản sao. Giai đoạn 10A.1 đồng bộ metadata sản phẩm và snapshot đơn mẫu theo seed ảnh mới, với backup, xác nhận và kiểm tra trường nghiệp vụ trước ghi. [Quy trình môi trường, backup và restore](local-development.md) · [Mapping ảnh](image-mapping.md)

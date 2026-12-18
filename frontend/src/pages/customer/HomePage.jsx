@@ -3,13 +3,12 @@ import { Link } from 'react-router';
 import { ArrowRight, ChevronLeft, ChevronRight, HandCoins, Headset, ShieldCheck, Truck } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { productService } from '@/services/productService';
-import { categoryService } from '@/services/categoryService';
-import { cn, formatVND, resolveImage } from '@/utils/format';
+import { cn, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import { SHIPPING_FEE, STORE } from '@/constants';
 import { ProductGrid } from '@/components/product/ProductCard';
 import SectionHeading from '@/components/product/SectionHeading';
 import { LinkButton } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/States';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 
 const SLIDES = [
   {
@@ -87,10 +86,10 @@ function Hero() {
                 )}
               />
             ))}
-            <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-4 py-2 text-[13px] font-semibold text-primary shadow-soft backdrop-blur">{s.chip}</span>
+            <span className="absolute bottom-10 left-4 rounded-full bg-white/90 px-4 py-2 text-[13px] font-semibold text-primary shadow-soft backdrop-blur sm:bottom-4">{s.chip}</span>
           </div>
         </div>
-        <div className="absolute right-6 bottom-5 z-10 flex items-center gap-3 lg:right-auto lg:left-14">
+        <div className="absolute right-6 bottom-5 z-10 flex items-center gap-3">
           <button onClick={() => go(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-primary transition hover:bg-white" aria-label="Slide trước">
             <ChevronLeft size={18} />
           </button>
@@ -123,8 +122,10 @@ const BENEFITS = [
 
 export default function HomePage() {
   useDocumentTitle('');
-  const home = useAsync(() => productService.home(), []);
-  const categories = useAsync(() => categoryService.listPublic(), []);
+  const home = useAsync((signal) => productService.home(signal), []);
+  const options = useAsync((signal) => productService.filterOptions(signal), []);
+  const categories = home.data?.categories;
+  const sizes = options.data?.sizes ?? [];
 
   return (
     <div>
@@ -132,10 +133,11 @@ export default function HomePage() {
 
       <section className="container-shop mt-16 lg:mt-20">
         <SectionHeading eyebrow="Danh mục" title="Mua sắm theo phong cách" link={{ to: '/categories', label: 'Tất cả danh mục' }} />
+        {home.error ? <ErrorState message={home.error.message} onRetry={home.reload} /> : !home.loading && !categories?.length ? <EmptyState title="Chưa có danh mục" compact /> : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6 lg:gap-6">
-          {categories.loading && !categories.data
+          {home.loading
             ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-card" />)
-            : categories.data?.map((c, i) => (
+            : categories?.map((c, i) => (
                 <Link
                   key={c._id}
                   to={`/categories/${c._id}`}
@@ -147,7 +149,7 @@ export default function HomePage() {
                   </div>
                   {c.cover && (
                     <img
-                      src={resolveImage(c.cover)}
+                      src={resolveImage(c.cover)} onError={handleImageError}
                       alt=""
                       className="absolute inset-x-0 bottom-0 h-[72%] w-full object-cover mix-blend-multiply transition duration-500 group-hover:scale-105"
                     />
@@ -157,12 +159,12 @@ export default function HomePage() {
                   </span>
                 </Link>
               ))}
-        </div>
+        </div>)}
       </section>
 
       <section className="container-shop mt-16 lg:mt-20">
-        <SectionHeading eyebrow="Được yêu thích" title="Sản phẩm nổi bật" description="Những thiết kế được khách hàng ShoeStore đánh giá cao nhất." link={{ to: '/products', label: 'Xem tất cả' }} />
-        <ProductGrid products={home.data?.featured} loading={home.loading && !home.data} skeletons={4} />
+        <SectionHeading eyebrow="Được yêu thích" title="Sản phẩm nổi bật" description="Những thiết kế được khách hàng ShoeStore đánh giá cao nhất." link={{ to: '/products?collection=featured', label: 'Xem tất cả' }} />
+        <ProductGrid products={home.data?.featured} loading={home.loading} error={home.error} onRetry={home.reload} skeletons={4} />
       </section>
 
       <section className="container-shop mt-16 lg:mt-20">
@@ -178,11 +180,11 @@ export default function HomePage() {
             </p>
             <div className="mt-7 grid max-w-md grid-cols-3 gap-4 border-t border-primary/15 pt-6">
               <div>
-                <p className="font-display text-[28px] font-semibold text-primary">16+</p>
+                <p className="font-display text-[28px] font-semibold text-primary">{options.data?.brands.length ?? '—'}</p>
                 <p className="text-xs text-ink/70">Thương hiệu</p>
               </div>
               <div>
-                <p className="font-display text-[28px] font-semibold text-primary">35–45</p>
+                <p className="font-display text-[28px] font-semibold text-primary">{sizes.length ? Math.min(...sizes) + '–' + Math.max(...sizes) : '—'}</p>
                 <p className="text-xs text-ink/70">Size EU</p>
               </div>
               <div>
@@ -190,6 +192,7 @@ export default function HomePage() {
                 <p className="text-xs text-ink/70">Toàn quốc</p>
               </div>
             </div>
+            {options.error && <p className="mt-2 text-xs text-danger">{options.error.message} <button className="underline" onClick={options.reload}>Thử lại</button></p>}
             <LinkButton to="/products?inStock=1" className="mt-8" iconRight={<ArrowRight size={17} />}>
               Mua sắm ngay
             </LinkButton>
@@ -198,13 +201,13 @@ export default function HomePage() {
       </section>
 
       <section className="container-shop mt-16 lg:mt-20">
-        <SectionHeading eyebrow="Mới cập nhật" title="Hàng mới về" description="Những mẫu giày vừa cập bến ShoeStore trong mùa này." link={{ to: '/products?sort=newest', label: 'Xem hàng mới' }} />
-        <ProductGrid products={home.data?.newArrivals} loading={home.loading && !home.data} skeletons={4} />
+        <SectionHeading eyebrow="Mới cập nhật" title="Hàng mới về" description="Những mẫu giày vừa cập bến ShoeStore trong mùa này." link={{ to: '/products?collection=new-arrivals', label: 'Xem hàng mới' }} />
+        <ProductGrid products={home.data?.newArrivals} loading={home.loading} error={home.error} onRetry={home.reload} skeletons={4} />
       </section>
 
       <section className="container-shop mt-16 lg:mt-20">
-        <SectionHeading eyebrow="Bán chạy" title="Sản phẩm bán chạy" description="Được tính từ số lượng bán ra trong các đơn hàng đã hoàn thành." link={{ to: '/products', label: 'Khám phá thêm' }} />
-        <ProductGrid products={home.data?.bestSellers} loading={home.loading && !home.data} skeletons={4} />
+        <SectionHeading eyebrow="Bán chạy" title="Sản phẩm bán chạy" description="Được tính từ số lượng bán ra trong các đơn hàng đã hoàn thành." link={{ to: '/products?collection=best-sellers', label: 'Khám phá thêm' }} />
+        <ProductGrid products={home.data?.bestSellers} loading={home.loading} error={home.error} onRetry={home.reload} skeletons={4} />
       </section>
 
       <section className="container-shop mt-16 lg:mt-20">

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Eye, EyeOff, MessageSquareText, RotateCcw, ShieldCheck, Star, X } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
-import { reviewService } from '@/services/reviewService';
+import { reviewService } from '@/services/reviewService.mock';
 import { useToast } from '@/context/ToastContext';
 import { formatDate, formatDateTime, resolveImage } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';

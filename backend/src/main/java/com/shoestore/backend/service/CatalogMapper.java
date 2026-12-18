@@ -10,33 +10,38 @@ import com.shoestore.backend.enums.CatalogStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
+@Component
 final class CatalogMapper {
 	static final RatingSummary NO_RATINGS = new RatingSummary(0, 0, Map.of(1, 0L, 2, 0L, 3, 0L, 4, 0L, 5, 0L));
 
-	private CatalogMapper() {
+	private final CatalogImages images;
+
+	CatalogMapper(CatalogImages images) {
+		this.images = images;
 	}
 
-	static CategoryResponse category(Category category, long productCount, List<String> coverImages) {
+	CategoryResponse category(Category category, long productCount, List<String> coverImages) {
 		return new CategoryResponse(category.getId().toHexString(), category.getName(), category.getDescription(),
 				CatalogStatus.from(category.getStatus()), iso(category.getCreatedAt()), productCount,
-				CatalogImages.resolve(coverImages).getFirst());
+				this.images.resolve(coverImages).getFirst());
 	}
 
-	static ProductCardResponse card(Product product, Category category, RatingSummary rating, long sold) {
+	ProductCardResponse card(Product product, Category category, RatingSummary rating, long sold) {
 		List<ProductVariant> active = product.getVariants().stream().filter(v -> Boolean.TRUE.equals(v.getStatus())).toList();
 		long totalStock = active.stream().mapToLong(ProductVariant::getStock).sum();
 		return new ProductCardResponse(product.getId().toHexString(), product.getCategoryId().toHexString(),
 				category == null ? null : category.getName(), product.getName(), product.getBrand(), product.getGender(),
-				product.getPrice(), CatalogImages.resolve(product.getImages()).getFirst(), CatalogStatus.from(product.getStatus()),
+				product.getPrice(), this.images.resolve(product.getImages()).getFirst(), CatalogStatus.from(product.getStatus()),
 				iso(product.getCreatedAt()), rating.average(), rating.count(), sold, totalStock, totalStock > 0,
 				totalStock > 0 && totalStock <= CatalogRules.LOW_STOCK_THRESHOLD * 2,
 				active.stream().map(ProductVariant::getColor).distinct().toList(),
 				active.stream().map(ProductVariant::getSize).distinct().sorted().toList());
 	}
 
-	static ProductData product(Product product, Category category, boolean publicView) {
-		List<String> images = publicView ? CatalogImages.resolve(product.getImages()) : product.getImages();
+	ProductData product(Product product, Category category, boolean publicView) {
+		List<String> images = publicView ? this.images.resolve(product.getImages()) : product.getImages();
 		return new ProductData(product.getId().toHexString(), product.getCategoryId().toHexString(),
 				category == null ? null : category.getName(), product.getName(), product.getBrand(),
 				product.getDescription(), product.getGender(), product.getPrice(), product.getAttributes(), images,

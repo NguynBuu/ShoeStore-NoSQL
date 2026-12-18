@@ -44,14 +44,16 @@ public class CartService {
 	private final CategoryRepository categories;
 	private final MongoTemplate mongo;
 	private final Validator validator;
+	private final CatalogImages images;
 
 	CartService(CartRepository carts, ProductRepository products, CategoryRepository categories,
-			MongoTemplate mongo, Validator validator) {
+			MongoTemplate mongo, Validator validator, CatalogImages images) {
 		this.carts = carts;
 		this.products = products;
 		this.categories = categories;
 		this.mongo = mongo;
 		this.validator = validator;
+		this.images = images;
 	}
 
 	public CartResponse get(ObjectId userId) {
@@ -178,7 +180,7 @@ public class CartService {
 		return new CartItemResponse(item.getProductId().toHexString(), item.getSku(), item.getQuantity(),
 				product == null ? "Sản phẩm không xác định" : product.getName(),
 				product == null ? "" : product.getBrand(),
-				CatalogImages.resolve(product == null ? null : product.getImages()).getFirst(),
+				this.images.resolve(product == null ? null : product.getImages()).getFirst(),
 				variant == null ? null : variant.getSize(), variant == null ? null : variant.getColor(),
 				price, variant == null ? 0 : variant.getStock(), totalPrice, issue);
 	}

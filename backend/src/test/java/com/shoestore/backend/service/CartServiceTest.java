@@ -50,7 +50,8 @@ class CartServiceTest {
 		mongo = mock(MongoTemplate.class);
 		ProductRepository products = mock(ProductRepository.class);
 		CategoryRepository categories = mock(CategoryRepository.class);
-		service = new CartService(carts, products, categories, mongo, VALIDATION.getValidator());
+		service = new CartService(carts, products, categories, mongo, VALIDATION.getValidator(),
+				new CatalogImages(new ProductImageStorage("../uploads")));
 
 		ProductVariant variant = new ProductVariant();
 		variant.setSku(SKU);

@@ -4,11 +4,10 @@ import { ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, Package, Search, Sho
 import { STORE } from '@/constants';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { useAsync, useClickOutside, useDbVersion, useDebounce } from '@/hooks/useAsync';
-import { cartService } from '@/services/cartService';
+import { useAsync, useClickOutside, useDebounce } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
 import { productService } from '@/services/productService';
-import { cn, formatVND, initials, resolveImage } from '@/utils/format';
+import { cn, formatVND, initials, resolveImage, handleImageError } from '@/utils/format';
 import Logo from './Logo';
 
 const navLink = ({ isActive }) =>
@@ -21,7 +20,7 @@ function SearchPanel({ onClose }) {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const debounced = useDebounce(q.trim(), 250);
-  const results = useAsync(() => (debounced ? productService.list({ q: debounced, size: 4 }) : Promise.resolve(null)), [debounced]);
+  const results = useAsync((signal) => (debounced ? productService.list({ q: debounced, size: 4 }, signal) : Promise.resolve(null)), [debounced]);
   const submit = (e) => {
     e.preventDefault();
     navigate(q.trim() ? `/products?q=${encodeURIComponent(q.trim())}` : '/products');
@@ -48,12 +47,14 @@ function SearchPanel({ onClose }) {
           <div className="mt-4">
             {results.loading ? (
               <p className="text-sm text-muted">Đang tìm…</p>
+            ) : results.error ? (
+              <p role="alert" className="text-sm text-danger">{results.error.message} <button onClick={results.reload} className="font-semibold underline">Thử lại</button></p>
             ) : results.data && results.data.totalElements > 0 ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {results.data.content.map((p) => (
                     <Link key={p._id} to={`/products/${p._id}`} onClick={onClose} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-cream">
-                      <img src={resolveImage(p.image)} alt="" className="h-14 w-14 rounded-lg bg-cream object-cover" />
+                      <img src={resolveImage(p.image)} onError={handleImageError} alt="" className="h-14 w-14 rounded-lg bg-cream object-cover" />
                       <span className="min-w-0">
                         <span className="line-clamp-1 text-sm font-semibold text-ink">{p.name}</span>
                         <span className="text-[13px] text-primary">{formatVND(p.price)}</span>
@@ -76,13 +77,11 @@ function SearchPanel({ onClose }) {
 }
 
 export default function Header() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, logout, loading, sessionError, retrySession } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  useDbVersion();
-  const cartCount = cartService.countSync();
-  const categories = useAsync(() => categoryService.listPublic(), []);
+  const categories = useAsync((signal) => categoryService.listPublic(signal), []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -100,6 +99,7 @@ export default function Header() {
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
   const doLogout = () => {
@@ -154,10 +154,12 @@ export default function Header() {
               </button>
               {catOpen && (
                 <div className="absolute top-full left-1/2 mt-3 w-[520px] -translate-x-1/2 animate-scale-in rounded-[18px] border border-line bg-white p-3 shadow-lift">
+                  {categories.loading && <p className="p-2 text-sm text-muted">Đang tải danh mục…</p>}
+                  {categories.error && <p role="alert" className="p-2 text-sm text-danger">{categories.error.message} <button onClick={categories.reload} className="underline">Thử lại</button></p>}
                   <div className="grid grid-cols-2 gap-1">
                     {categories.data?.map((c) => (
                       <Link key={c._id} to={`/categories/${c._id}`} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-cream">
-                        {c.cover && <img src={resolveImage(c.cover)} alt="" className="h-12 w-12 rounded-lg bg-cream object-cover" />}
+                        {c.cover && <img src={resolveImage(c.cover)} onError={handleImageError} alt="" className="h-12 w-12 rounded-lg bg-cream object-cover" />}
                         <span>
                           <span className="block text-sm font-semibold text-ink">{c.name}</span>
                           <span className="text-xs text-muted">{c.productCount} sản phẩm</span>
@@ -210,6 +212,8 @@ export default function Header() {
                       <p className="text-xs text-muted">Đăng nhập để theo dõi đơn hàng của bạn.</p>
                     </div>
                   )}
+                  {loading && <p className="px-4 py-2 text-xs text-muted">Đang xác minh phiên đăng nhập…</p>}
+                  {sessionError && <p role="alert" className="px-4 py-2 text-xs text-danger">{sessionError.message} <button onClick={retrySession} className="underline">Thử lại</button></p>}
                   <div className="p-1.5">
                     {accountLinks.map(({ to, label, icon: Icon }) => (
                       <Link key={to} to={to} role="menuitem" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-ink transition hover:bg-cream">
@@ -226,13 +230,9 @@ export default function Header() {
               )}
             </div>
 
-            <Link to="/cart" className="relative rounded-full p-2.5 text-ink transition hover:bg-cream" aria-label={`Giỏ hàng, ${cartCount} sản phẩm`}>
+            <Link to="/cart" className="relative rounded-full p-2.5 text-ink transition hover:bg-cream" aria-label="Giỏ hàng">
               <ShoppingBag size={20} />
-              {cartCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] animate-scale-in items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white tabular-nums">
-                  {cartCount > 99 ? '99+' : cartCount}
-                </span>
-              )}
+
             </Link>
 
             {!user && (
@@ -275,7 +275,7 @@ export default function Header() {
                   { to: '/', label: 'Trang chủ' },
                   { to: '/products', label: 'Sản phẩm' },
                   { to: '/categories', label: 'Danh mục' },
-                  { to: '/cart', label: `Giỏ hàng (${cartCount})` },
+                  { to: '/cart', label: 'Giỏ hàng' },
                 ].map((l) => (
                   <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => cn('block rounded-xl px-3 py-2.5 text-[15px] font-medium', isActive ? 'bg-mint text-primary' : 'text-ink hover:bg-cream')}>
                     {l.label}
