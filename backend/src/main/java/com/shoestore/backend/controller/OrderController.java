@@ -59,6 +59,11 @@ public class OrderController {
 		return management.customerOrder(new ObjectId(jwt.getSubject()), id);
 	}
 
+	@PostMapping("/me/{id}/confirm-received")
+	public OrderDetailResponse confirmReceived(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		return management.confirmReceived(new ObjectId(jwt.getSubject()), id);
+	}
+
 	@PostMapping("/me/{id}/cancel")
 	public OrderDetailResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
 			@Valid @RequestBody CancelOrderRequest request) {

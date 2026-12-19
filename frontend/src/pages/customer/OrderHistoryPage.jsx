@@ -21,10 +21,26 @@ export default function OrderHistoryPage() {
   const [q, setQ] = useState('');
   const dq = useDebounce(q, 300);
   const [page, setPage] = useState(1);
+  const [receiveId, setReceiveId] = useState(null);
   const [cancelId, setCancelId] = useState(null);
   const [busy, setBusy] = useState(false);
   const { data, loading, error, reload } = useAsync((signal) => orderService.listMine({ q: dq, status, page }, signal), [dq, status, page]);
   useEffect(() => { if (data && data.page.page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages)); }, [data]);
+
+  const confirmReceived = async () => {
+    if (!receiveId) return;
+    setBusy(true);
+    try {
+      await orderService.confirmReceived(receiveId);
+      toast.success('Đã xác nhận nhận hàng', 'Bạn có thể đánh giá sản phẩm đã nhận.');
+    } catch (e) {
+      toast.error('Không thể xác nhận nhận hàng', e.message);
+    } finally {
+      setReceiveId(null);
+      reload();
+      setBusy(false);
+    }
+  };
 
   const cancel = async (reason) => {
     if (!cancelId) return;
@@ -118,6 +134,9 @@ export default function OrderHistoryPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft px-5 py-3">
+                    {o.status === 'SHIPPING' && (
+                      <Button size="sm" onClick={() => setReceiveId(o._id)} disabled={busy}>Đã nhận được hàng</Button>
+                    )}
                     {o.status === 'PENDING' && (
                       <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelId(o._id)}>
                         Hủy đơn
@@ -142,6 +161,15 @@ export default function OrderHistoryPage() {
         )}
       </div>
 
+      <ConfirmDialog
+        open={!!receiveId}
+        onClose={() => setReceiveId(null)}
+        onConfirm={confirmReceived}
+        loading={busy}
+        title="Xác nhận đã nhận được hàng?"
+        message="Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD."
+        confirmLabel="Đã nhận được hàng"
+      />
       <ConfirmDialog
         open={!!cancelId}
         onClose={() => setCancelId(null)}

@@ -55,7 +55,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
 						.requestMatchers(HttpMethod.PUT, "/api/users/me", "/api/users/me/password").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/cart", "/api/orders/me", "/api/orders/me/{id}").hasRole("CUSTOMER")
-						.requestMatchers(HttpMethod.POST, "/api/cart/items", "/api/orders", "/api/orders/me/{id}/cancel").hasRole("CUSTOMER")
+						.requestMatchers(HttpMethod.POST, "/api/cart/items", "/api/orders", "/api/orders/me/{id}/cancel", "/api/orders/me/{id}/confirm-received").hasRole("CUSTOMER")
 						.requestMatchers(HttpMethod.PUT, "/api/cart/items/{productId}/{sku}").hasRole("CUSTOMER")
 						.requestMatchers(HttpMethod.DELETE, "/api/cart/items/{productId}/{sku}").hasRole("CUSTOMER")
 						.requestMatchers(HttpMethod.GET, "/api/products/{id}/reviews/me").hasRole("CUSTOMER")

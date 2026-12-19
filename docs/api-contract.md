@@ -202,6 +202,7 @@ Các endpoint trả snapshot đã lưu trong đơn, gồm `_id,orderCode,items,s
 | --- | --- | --- | --- |
 | GET `/orders/me` | C | `q,status,page,size` | `200` với `{page,counts,total}` |
 | GET `/orders/me/{id}` | C | ObjectId của đơn của mình | `200` với Order |
+| POST `/orders/me/{id}/confirm-received` | C | JWT, ObjectId của đơn sở hữu ở SHIPPING, không cần body | `200` với Order COMPLETED và metadata đánh giá. Gửi lại khi COMPLETED trả đơn hiện tại. Trạng thái khác trả `409 INVALID_ORDER_TRANSITION`, đơn không thuộc mình trả 404. |
 | POST `/orders/me/{id}/cancel` | C | `{reason}`, áp dụng cho đơn PENDING của mình | `200` với Order CANCELLED |
 | GET `/admin/orders` | M | `q,status,from,to,page,size` | `200` với `{page,counts,total}` |
 | GET `/admin/orders/{id}` | M | ObjectId của đơn | `200` với Order và `customer` |

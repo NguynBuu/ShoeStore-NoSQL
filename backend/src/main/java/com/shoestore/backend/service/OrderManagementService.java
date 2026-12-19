@@ -80,6 +80,11 @@ public class OrderManagementService {
 		return OrderResponses.detail(cancel(CatalogRules.id(id, "id"), owner, reason(request.reason())));
 	}
 
+	public OrderDetailResponse confirmReceived(ObjectId owner, String id) {
+		Order order = complete(CatalogRules.id(id, "id"), owner);
+		return OrderResponses.detail(order, reviews.orderMetadata(order));
+	}
+
 	public AdminOrderResponse changeStatus(String id, UpdateOrderStatusRequest request) {
 		CatalogRules.validate(validator, request);
 		ObjectId orderId = CatalogRules.id(id, "id");
@@ -91,9 +96,24 @@ public class OrderManagementService {
 		}
 
 		if (next == OrderStatus.CANCELLED) return admin(cancel(orderId, null, reason(request.reason())));
+		if (next == OrderStatus.COMPLETED) return admin(complete(orderId, null));
 		Order current = orders.require(orderId, null);
 		OrderTransitions.check(current.getStatus(), next, false);
 		return admin(current.getStatus() == next ? current : updateStatus(current, null, next, null));
+	}
+
+	private Order complete(ObjectId orderId, ObjectId owner) {
+		Order current = requireForActor(orderId, owner);
+		OrderTransitions.check(current.getStatus(), OrderStatus.COMPLETED, owner != null);
+		if (current.getStatus() == OrderStatus.COMPLETED) return current;
+		try {
+			return updateStatus(current, owner, OrderStatus.COMPLETED, null);
+		} catch (ConflictException ex) {
+			// The other actor may have completed the same order concurrently.
+			Order observed = requireForActor(orderId, owner);
+			if (observed.getStatus() == OrderStatus.COMPLETED) return observed;
+			throw ex;
+		}
 	}
 
 	private Order cancel(ObjectId orderId, ObjectId owner, String reason) {

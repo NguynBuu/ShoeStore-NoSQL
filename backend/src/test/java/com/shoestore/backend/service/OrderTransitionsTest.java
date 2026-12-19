@@ -16,7 +16,7 @@ class OrderTransitionsTest {
 				SHIPPING, Set.of(COMPLETED));
 		for (OrderStatus from : OrderStatus.values()) {
 			for (OrderStatus to : OrderStatus.values()) {
-				verify(from, to, true, from == to || from == PENDING && to == CANCELLED);
+				verify(from, to, true, from == to || from == PENDING && to == CANCELLED || from == SHIPPING && to == COMPLETED);
 				verify(from, to, false, from == to || admin.getOrDefault(from, Set.of()).contains(to));
 			}
 		}

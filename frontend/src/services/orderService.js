@@ -25,6 +25,9 @@ export const orderService = {
     const { reviews, ...order } = await apiRequest('/orders/me/' + encodeURIComponent(id), { auth: true, signal });
     return { order, reviews: reviews ?? {} };
   },
+  confirmReceived(id) {
+    return apiRequest('/orders/me/' + encodeURIComponent(id) + '/confirm-received', { method: 'POST', auth: true });
+  },
   cancelMine(id, reason) {
     return apiRequest('/orders/me/' + encodeURIComponent(id) + '/cancel', { method: 'POST', auth: true, body: { reason } });
   },

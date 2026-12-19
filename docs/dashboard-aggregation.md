@@ -106,3 +106,7 @@ Nhóm Admin Dashboard trong Postman chỉ gồm GET qua `baseUrl`. Trình chạy
 Maven compile thành công và 78/78 test đạt, gồm 7 ca HTTP Dashboard, 2 unit test về ngày và phép chia chính xác, cùng regression giai đoạn 02–08. Checkout và hoàn tồn chạy trên replica set thật.
 
 SHA-256 của Extended JSON chuẩn và danh sách index khớp trước và sau kiểm thử trên cả sáu collection chính thức. `ShoeStore` tại cổng 27017 giữ đủ 123 document.
+
+## Xuất báo cáo trên Dashboard
+
+Admin có thể chọn khoảng ngày rồi xuất PDF A4 hoặc Excel (.xlsx). Khi xuất, React gọi lại GET /api/admin/dashboard với cùng khoảng thời gian, cập nhật Dashboard và tạo tệp từ một phản hồi API. PDF gồm wordmark ShoeStore, KPI, biểu đồ vector và các bảng, dùng font Roboto Unicode nhúng, có đầu bảng lặp và số trang. Excel có năm sheet Tổng quan, Doanh thu theo tháng, Trạng thái đơn hàng, Sản phẩm bán chạy, Tồn kho. Tiền và số lượng là dữ liệu số, ngày/tháng là kiểu ngày Excel. Tồn kho phản ánh hiện trạng tại thời điểm lấy dữ liệu để xuất. Doanh thu và bán chạy chỉ tính đơn COMPLETED.

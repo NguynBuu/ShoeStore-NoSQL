@@ -7,7 +7,7 @@ stateDiagram-v2
     [*] --> PENDING: Checkout COD
     PENDING --> CONFIRMED: Admin
     CONFIRMED --> SHIPPING: Admin
-    SHIPPING --> COMPLETED: Admin
+    SHIPPING --> COMPLETED: Admin hoặc Customer sở hữu
     PENDING --> CANCELLED: Customer sở hữu hoặc Admin
     CONFIRMED --> CANCELLED: Admin
 ```
@@ -15,17 +15,17 @@ stateDiagram-v2
 | Hành động | Customer | Admin |
 | --- | --- | --- |
 | Danh sách và chi tiết | Chỉ đơn của mình | Toàn bộ đơn |
-| Chuyển tiếp | | PENDING → CONFIRMED → SHIPPING → COMPLETED |
+| Chuyển tiếp | SHIPPING → COMPLETED khi xác nhận đã nhận hàng | PENDING → CONFIRMED → SHIPPING → COMPLETED |
 | Hủy | Đơn PENDING của mình | Đơn PENDING hoặc CONFIRMED |
 | Gửi lại lệnh hủy | Nhận đơn CANCELLED của mình | Nhận đơn CANCELLED |
 
-Hai trạng thái kết thúc không chuyển tiếp. Lặp một yêu cầu hợp lệ tới trạng thái hiện tại trả bản ghi đang lưu. Nếu hai yêu cầu bắt đầu từ cùng phiên bản, thao tác ghi sai phiên bản trả xung đột. Customer gọi ID đơn của người khác nhận `404 NOT_FOUND` như tài nguyên không tồn tại. [Hợp đồng API](api-contract.md#quản-lý-đơn-hàng-đã-triển-khai)
+Hai trạng thái kết thúc không chuyển tiếp. Lặp một yêu cầu hợp lệ tới trạng thái hiện tại trả bản ghi đang lưu. Nếu hai yêu cầu bắt đầu từ cùng phiên bản, thao tác ghi sai phiên bản trả xung đột. Riêng xác nhận hoàn thành đồng thời, bên còn lại đọc lại và trả đơn COMPLETED hiện tại, giữ nguyên completedAt và updatedAt. Customer gọi ID đơn của người khác nhận `404 NOT_FOUND` như tài nguyên không tồn tại. [Hợp đồng API](api-contract.md#quản-lý-đơn-hàng-đã-triển-khai)
 
 ## Đọc đơn và chuyển trạng thái
 
 Danh sách lấy snapshot từ `orders`. Tìm kiếm bằng regex đã escape. Admin tra thông tin Customer hiện hành bằng `$lookup` và chỉ lấy tên, email, số điện thoại. Nếu chưa có từ khóa, join Customer sau khi đã phân trang. Pipeline đếm áp dụng phạm vi quyền, từ khóa và ngày rồi dùng `$group` theo trạng thái. Pipeline trang áp dụng thêm tab `status`, sắp xếp giảm dần theo `createdAt` và `_id`, rồi `$skip` và `$limit`. Hai pipeline có thể quan sát hai thời điểm khác nhau khi có ghi đồng thời.
 
-Chuyển tiếp dùng `findAndModify` với `_id`, `status` và `updatedAt`. Hoàn thành ghi `completedAt` cùng mốc `updatedAt` mới. Thao tác này giữ snapshot và tổng tiền, hoạt động trên cả Standalone. Aggregation bán chạy và doanh thu tiếp tục dựa vào COMPLETED. [MongoDB về sắp xếp](https://www.mongodb.com/docs/manual/reference/operator/aggregation/sort/)
+Chuyển tiếp dùng `findAndModify` với `_id`, `status` và `updatedAt`. Hoàn thành ghi `completedAt` cùng mốc `updatedAt` mới đúng một lần. Customer gọi POST /api/orders/me/{id}/confirm-received từ lịch sử hoặc chi tiết đơn sau khi xác nhận hộp thoại. Cả hai giao diện tải lại đơn sau thao tác. Thao tác này giữ snapshot và tổng tiền, hoạt động trên cả Standalone. Aggregation bán chạy và doanh thu tiếp tục dựa vào COMPLETED. [MongoDB về sắp xếp](https://www.mongodb.com/docs/manual/reference/operator/aggregation/sort/)
 
 ## Hủy và hoàn tồn
 

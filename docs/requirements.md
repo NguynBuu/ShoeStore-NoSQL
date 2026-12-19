@@ -10,7 +10,7 @@ Guest xem, tìm kiếm sản phẩm và đăng ký hoặc đăng nhập. Custome
 | 4. Tìm kiếm và lọc | Cửa hàng hỗ trợ tìm, lọc, sắp xếp và phân trang. Điều kiện size, màu và tồn kho phải cùng khớp một biến thể đang bán. |
 | 5. Giỏ hàng | Tối đa một giỏ lưu cho mỗi Customer. Thêm vào giỏ giữ nguyên tồn kho. |
 | 6. Đặt hàng COD | Kiểm tra lại giỏ, giá, trạng thái bán và tồn kho. Phí giao 30.000 VNĐ. Lưu snapshot tên, ảnh, SKU, size, màu và giá, trừ tồn khi tạo đơn thành công. |
-| 7. Đơn hàng | Luồng chính PENDING → CONFIRMED → SHIPPING → COMPLETED. Customer chỉ hủy đơn PENDING của mình. Admin hủy được đơn PENDING hoặc CONFIRMED. Mỗi đơn bị hủy hoàn tồn kho đúng một lần. |
+| 7. Đơn hàng | Luồng chính PENDING → CONFIRMED → SHIPPING → COMPLETED. Customer xác nhận đã nhận hàng để chuyển đơn SHIPPING của mình sang COMPLETED và chỉ hủy đơn PENDING của mình. Admin hủy được đơn PENDING hoặc CONFIRMED. Mỗi đơn bị hủy hoàn tồn kho đúng một lần. |
 | 8. Tài khoản khách hàng | Admin tra cứu, khóa và mở khóa tài khoản CUSTOMER. |
 | 9. Báo cáo | Doanh thu chỉ lấy đơn COMPLETED. Xếp hạng bán chạy theo tổng số lượng trên các dòng hàng của đơn COMPLETED. |
 | 10. Đánh giá | Customer chỉ đánh giá sản phẩm đã mua trong đơn COMPLETED của mình. Một đánh giá cho mỗi bộ userId, productId, orderId. Điểm nguyên 1–5 và bình luận tối đa 500 ký tự. Chỉ VISIBLE được công khai và tính trung bình. Admin có thể ẩn đánh giá, nội dung thuộc về tác giả. |

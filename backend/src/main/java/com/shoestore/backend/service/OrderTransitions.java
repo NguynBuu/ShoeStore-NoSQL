@@ -12,7 +12,7 @@ final class OrderTransitions {
 		boolean allowed = switch (from) {
 			case PENDING -> to == OrderStatus.CANCELLED || (!customer && to == OrderStatus.CONFIRMED);
 			case CONFIRMED -> !customer && (to == OrderStatus.SHIPPING || to == OrderStatus.CANCELLED);
-			case SHIPPING -> !customer && to == OrderStatus.COMPLETED;
+			case SHIPPING -> to == OrderStatus.COMPLETED;
 			case COMPLETED, CANCELLED -> false;
 		};
 		if (!allowed) {

@@ -286,6 +286,42 @@ class OrderLifecycleHttpIntegrationTest {
 	}
 
 	@Test
+	void confirmsReceivedWithOwnershipAndConcurrentAdminCompletion() throws Exception {
+		var buyer = customer();
+		var other = customer();
+		var product = product(8, 9);
+		String id = buy(buyer, line(product, 0, 2));
+		String path = ME + "/" + id + "/confirm-received";
+		error(send("POST", path, null, null), 401, "UNAUTHORIZED");
+		error(send("POST", path, admin, null), 403, "FORBIDDEN");
+		error(send("POST", path, other.token, null), 404, "NOT_FOUND");
+		error(send("POST", path, buyer.token, null), 409, "INVALID_ORDER_TRANSITION");
+		response(transition(id, "CONFIRMED"), 200);
+		error(send("POST", path, buyer.token, null), 409, "INVALID_ORDER_TRANSITION");
+		response(transition(id, "SHIPPING"), 200);
+		var results = race(call("POST", path, buyer.token, null, null),
+				call("PATCH", ADMIN + "/" + id + "/status", admin, status("COMPLETED"), null));
+		assertEquals(List.of(200, 200), codes(results));
+		var completed = response(results.getFirst(), 200);
+		assertEquals("COMPLETED", completed.getString("status"));
+		assertEquals(completed.getString("completedAt"), response(results.getLast(), 200).getString("completedAt"));
+		var stored = order(id);
+		assertEquals(completed.getString("completedAt"), response(send("POST", path, buyer.token, null), 200).getString("completedAt"));
+		response(transition(id, "COMPLETED"), 200);
+		assertEquals(stored, order(id));
+		assertEquals(List.of(6, 9), stocks(product));
+
+		String second = buy(buyer, line(product, 1, 1));
+		response(transition(second, "CONFIRMED"), 200);
+		response(transition(second, "SHIPPING"), 200);
+		String secondPath = ME + "/" + second + "/confirm-received";
+		var received = response(send("POST", secondPath, buyer.token, null), 200);
+		assertEquals("COMPLETED", received.getString("status"));
+		assertEquals(received.getString("completedAt"), response(transition(second, "COMPLETED"), 200).getString("completedAt"));
+		assertEquals(List.of(6, 8), stocks(product));
+	}
+
+	@Test
 	void concurrentCancellationsRestoreStockOnce() throws Exception {
 		var buyer = customer();
 		var product = product(8, 9);
