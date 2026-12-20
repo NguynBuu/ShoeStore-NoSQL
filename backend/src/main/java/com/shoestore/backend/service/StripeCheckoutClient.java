@@ -74,7 +74,7 @@ class StripeCheckoutClient {
 		String id = order.getId().toHexString();
 		Map<String, String> form = new LinkedHashMap<>();
 		form.put("mode", "payment");
-		form.put("payment_method_types[0]", "card");
+		form.put("allowed_payment_method_types[0]", "card");
 		form.put("client_reference_id", id);
 		form.put("metadata[orderId]", id);
 		form.put("success_url", returnBase + "/orders/success/" + id + "?session_id={CHECKOUT_SESSION_ID}");
