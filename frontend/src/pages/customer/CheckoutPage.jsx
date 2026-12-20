@@ -6,6 +6,7 @@ import { useDocumentTitle } from '@/hooks/useAsync';
 import { useCart } from '@/context/CartContext';
 import { orderService, validateAddress } from '@/services/orderService';
 import { useAuth } from '@/context/AuthContext';
+import { awaitingPayment, isStripe, saveStripeResume, stripeCheckoutUrl } from '@/utils/payment';
 import { useToast } from '@/context/ToastContext';
 import { formatVND, resolveImage, handleImageError } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -39,11 +40,18 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const cart = useCart();
   const [attempt, setAttempt] = useState(() => readAttempt(user._id));
+  const [method, setMethod] = useState(() => attempt?.payload.paymentMethod ?? 'COD');
   const [form, setForm] = useState(() => attempt?.payload.shippingAddress ?? { recipientName: user.fullName ?? '', phone: user.phone ?? '', province: '', address: '', note: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const lock = useRef(false);
+
+  useEffect(() => {
+    const restore = (event) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   useEffect(() => {
     if (attempt) return;
@@ -78,6 +86,7 @@ export default function CheckoutPage() {
           shippingAddress: { ...form, recipientName: form.recipientName.trim(), phone: form.phone.replace(/\s/g, ''), address: form.address.trim(), note: (form.note ?? '').trim() },
           expectedItems: data.items.map((i) => ({ productId: i.productId, sku: i.sku, unitPrice: i.price, quantity: i.quantity })),
           idempotencyKey: newKey(),
+          paymentMethod: method,
         },
       };
       saveAttempt(user._id, current);
@@ -86,11 +95,29 @@ export default function CheckoutPage() {
     lock.current = true;
     setSubmitting(true);
     setServerError(null);
+    let redirecting = false;
     try {
       const order = await orderService.checkout(current.payload);
       saveAttempt(user._id, null);
       setAttempt(null);
       cart.reload();
+      if (isStripe(order)) {
+        if (awaitingPayment(order)) {
+          saveStripeResume(user._id, order._id, current.payload);
+          const url = stripeCheckoutUrl(order);
+          if (url) {
+            try {
+              window.location.assign(url);
+              redirecting = true;
+              return;
+            } catch {
+              toast.warning('Không thể mở Stripe Checkout', 'Bạn có thể tiếp tục thanh toán từ chi tiết đơn hàng.');
+            }
+          }
+        }
+        navigate('/orders/success/' + order._id, { replace: true });
+        return;
+      }
       toast.success('Đặt hàng thành công!', 'Mã đơn hàng ' + order.orderCode);
       navigate('/orders/success/' + order._id, { replace: true });
     } catch (error) {
@@ -99,7 +126,7 @@ export default function CheckoutPage() {
         setErrors(fields);
       }
       // Known validation and cart conflicts reject this attempt. Unknown commit/network results keep the exact key and payload.
-      if (error.status === 400 || error.status === 409 || error.code === 'TRANSACTION_UNAVAILABLE') {
+      if (error.status === 400 || error.status === 409 || error.code === 'TRANSACTION_UNAVAILABLE' || error.code === 'STRIPE_SESSION_FAILED' || (!attempt && error.code === 'STRIPE_UNAVAILABLE')) {
         saveAttempt(user._id, null);
         setAttempt(null);
         cart.reload();
@@ -107,8 +134,10 @@ export default function CheckoutPage() {
       setServerError(error.code === 'IDEMPOTENCY_CONFLICT' ? `${error.message} Vui lòng kiểm tra lịch sử đơn hàng trước khi xác nhận lại.` : error.message);
       toast.error('Không thể xác nhận đặt hàng', error.message);
     } finally {
-      lock.current = false;
-      setSubmitting(false);
+      if (!redirecting) {
+        lock.current = false;
+        setSubmitting(false);
+      }
     }
   };
 
@@ -197,8 +226,8 @@ export default function CheckoutPage() {
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">2</span>
               Phương thức thanh toán
             </h2>
-            <label className="mt-5 flex cursor-pointer items-start gap-4 rounded-card border-2 border-primary bg-mint/30 p-4">
-              <input type="radio" name="payment" checked readOnly className="mt-1 h-4 w-4 accent-primary" />
+            <label className={`mt-5 flex cursor-pointer items-start gap-4 rounded-card border-2 p-4 ${method === 'COD' ? 'border-primary bg-mint/30' : 'border-line'}`}>
+              <input type="radio" name="payment" checked={method === 'COD'} disabled={!!attempt || submitting} onChange={() => setMethod('COD')} className="mt-1 h-4 w-4 accent-primary" />
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-soft">
                 <Banknote size={22} />
               </span>
@@ -206,7 +235,16 @@ export default function CheckoutPage() {
                 <span className="block font-semibold text-ink">Thanh toán khi nhận hàng (COD)</span>
                 <span className="mt-0.5 block text-[13px] text-muted">Bạn thanh toán bằng tiền mặt cho nhân viên giao hàng khi nhận được sản phẩm.</span>
               </span>
-              <CheckCircle2 size={20} className="ml-auto shrink-0 text-primary" />
+              {method === 'COD' && <CheckCircle2 size={20} className="ml-auto shrink-0 text-primary" />}
+            </label>
+            <label className={`mt-3 flex cursor-pointer items-start gap-4 rounded-card border-2 p-4 ${method === 'STRIPE' ? 'border-primary bg-mint/30' : 'border-line'}`}>
+              <input type="radio" name="payment" checked={method === 'STRIPE'} disabled={!!attempt || submitting} onChange={() => setMethod('STRIPE')} className="mt-1 h-4 w-4 accent-primary" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-soft"><Lock size={22} /></span>
+              <span>
+                <span className="block font-semibold text-ink">Stripe (thử nghiệm)</span>
+                <span className="mt-0.5 block text-[13px] text-muted">Thanh toán qua Stripe Checkout Sandbox, chỉ sử dụng dữ liệu thử nghiệm.</span>
+              </span>
+              {method === 'STRIPE' && <CheckCircle2 size={20} className="ml-auto shrink-0 text-primary" />}
             </label>
           </section>
         </div>
@@ -247,7 +285,7 @@ export default function CheckoutPage() {
               </div>
             </dl>
             <Button type="submit" size="lg" block className="mt-6" loading={submitting} disabled={submitting || cart.busy || (!attempt && !data.canCheckout)} icon={!submitting ? <Lock size={16} /> : undefined}>
-              {submitting ? 'Đang xử lý đơn hàng…' : attempt ? 'Thử lại xác nhận đặt hàng' : 'Xác nhận đặt hàng'}
+              {submitting ? 'Đang xử lý đơn hàng…' : attempt ? 'Thử lại xác nhận đặt hàng' : method === 'STRIPE' ? 'Đặt hàng và thanh toán thử nghiệm' : 'Xác nhận đặt hàng'}
             </Button>
             <p className="mt-3 text-center text-xs text-muted">Hệ thống sẽ kiểm tra lại giá và tồn kho trước khi tạo đơn hàng.</p>
           </div>

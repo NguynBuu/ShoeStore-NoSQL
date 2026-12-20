@@ -44,15 +44,17 @@ public class OrderService {
 	private final MongoTemplate mongo;
 	private final Validator validator;
 	private final TransactionTemplate transactions;
+	private final StripeCheckoutService stripe;
 
 	OrderService(CartRepository carts, CartService cartService, CheckoutDatabase checkoutDatabase, MongoTemplate mongo,
-			Validator validator, MongoTransactionManager manager) {
+			Validator validator, MongoTransactionManager manager, StripeCheckoutService stripe) {
 		this.carts = carts;
 		this.cartService = cartService;
 		this.checkoutDatabase = checkoutDatabase;
 		this.mongo = mongo;
 		this.validator = validator;
 		this.transactions = new TransactionTemplate(manager);
+		this.stripe = stripe;
 	}
 
 	public CheckoutResult checkout(ObjectId userId, String key, CheckoutRequest request) {
@@ -60,9 +62,15 @@ public class OrderService {
 			throw new BadRequestException("Idempotency-Key", "Vui lòng cung cấp khóa đặt hàng hợp lệ từ 1 đến 128 ký tự.");
 		}
 		CatalogRules.validate(validator, request);
+		if (request.paymentMethod() == PaymentMethod.STRIPE) stripe.requireConfigured();
 		CheckoutConfirmation confirmation = CheckoutConfirmation.from(request);
 		checkoutDatabase.requireAvailable();
+		CheckoutResult result = checkoutInDatabase(userId, key, confirmation);
+		if (confirmation.paymentMethod() == PaymentMethod.COD) return result;
+		return new CheckoutResult(stripe.prepare(userId, new ObjectId(result.order().id())), result.replayed());
+	}
 
+	private CheckoutResult checkoutInDatabase(ObjectId userId, String key, CheckoutConfirmation confirmation) {
 		for (int attempt = 1; attempt <= OrderTransactions.ATTEMPTS; attempt++) {
 			try {
 				return Objects.requireNonNull(transactions.execute(status -> place(userId, key, confirmation)));
@@ -144,7 +152,7 @@ public class OrderService {
 		order.setIdempotencyKey(key);
 		order.setRequestFingerprint(confirmation.fingerprint());
 		order.setShippingAddress(confirmation.address());
-		order.setPaymentMethod(PaymentMethod.COD);
+		order.setPaymentMethod(confirmation.paymentMethod());
 		order.setStatus(OrderStatus.PENDING);
 		order.setCreatedAt(now);
 		order.setUpdatedAt(now);
@@ -159,6 +167,9 @@ public class OrderService {
 		order.setItems(items);
 		order.setSubtotal(subtotal);
 		order.setShippingFee(OrderPricing.SHIPPING_FEE);
+		order.setPayment(confirmation.paymentMethod() == PaymentMethod.STRIPE
+				? OrderPayments.stripeReservation(order.getTotalAmount(), now.plus(60, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.SECONDS))
+				: OrderPayments.cod(order.getTotalAmount(), order.getStatus(), null));
 		return order;
 	}
 

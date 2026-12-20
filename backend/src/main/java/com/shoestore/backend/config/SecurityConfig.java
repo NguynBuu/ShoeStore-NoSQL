@@ -51,7 +51,7 @@ public class SecurityConfig {
 								"/api/products", "/api/products/{id}", "/api/products/{id}/related", "/api/products/{id}/reviews",
 								"/api/products/filter-options", "/api/products/facets", "/api/products/new-arrivals",
 								"/api/products/featured", "/api/products/best-sellers", "/api/home").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/payments/stripe/webhook").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
 						.requestMatchers(HttpMethod.PUT, "/api/users/me", "/api/users/me/password").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/cart", "/api/orders/me", "/api/orders/me/{id}").hasRole("CUSTOMER")
