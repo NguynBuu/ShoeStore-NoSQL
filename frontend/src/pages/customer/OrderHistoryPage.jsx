@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, PackageSearch, Star, XCircle } from 'lucide-react';
 import { CUSTOMER_CANCEL_REASONS, ORDER_STATUS, ORDER_STATUS_ORDER } from '@/constants';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
 import { orderService } from '@/services/orderService';
 import { useToast } from '@/context/ToastContext';
-import { cn, formatDateTime, formatVND, resolveImage } from '@/utils/format';
+import { cn, formatDateTime, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import Tabs from '@/components/ui/Tabs';
 import SearchInput from '@/components/ui/SearchInput';
 import Pagination from '@/components/ui/Pagination';
@@ -13,6 +13,8 @@ import Button, { LinkButton } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/Modal';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { canAdvanceOrder, isStripe } from '@/utils/payment';
 
 export default function OrderHistoryPage() {
   useDocumentTitle('Đơn hàng của tôi');
@@ -21,9 +23,26 @@ export default function OrderHistoryPage() {
   const [q, setQ] = useState('');
   const dq = useDebounce(q, 300);
   const [page, setPage] = useState(1);
+  const [receiveId, setReceiveId] = useState(null);
   const [cancelId, setCancelId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { data, loading, error, reload } = useAsync(() => orderService.listMine({ q: dq, status, page }), [dq, status, page]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.listMine({ q: dq, status, page }, signal), [dq, status, page]);
+  useEffect(() => { if (data && data.page.page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages)); }, [data]);
+
+  const confirmReceived = async () => {
+    if (!receiveId) return;
+    setBusy(true);
+    try {
+      await orderService.confirmReceived(receiveId);
+      toast.success('Đã xác nhận nhận hàng', 'Bạn có thể đánh giá sản phẩm đã nhận.');
+    } catch (e) {
+      toast.error('Không thể xác nhận nhận hàng', e.message);
+    } finally {
+      setReceiveId(null);
+      reload();
+      setBusy(false);
+    }
+  };
 
   const cancel = async (reason) => {
     if (!cancelId) return;
@@ -35,6 +54,8 @@ export default function OrderHistoryPage() {
     } catch (e) {
       toast.error('Không thể hủy đơn hàng', e.message);
     } finally {
+      setCancelId(null);
+      reload();
       setBusy(false);
     }
   };
@@ -90,13 +111,16 @@ export default function OrderHistoryPage() {
                       <span className="font-mono font-bold text-ink">{o.orderCode}</span>
                       <span className="text-muted">{formatDateTime(o.createdAt)}</span>
                     </div>
-                    <StatusBadge type="order" value={o.status} />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <PaymentInfo order={o} compact />
+                      <StatusBadge type="order" value={o.status} />
+                    </div>
                   </div>
                   <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-3">
                       <div className="flex -space-x-3">
                         {o.items.slice(0, 3).map((it) => (
-                          <img key={it.sku} src={resolveImage(it.image)} alt="" className="h-16 w-16 rounded-xl border-2 border-white bg-cream object-cover" />
+                          <img key={`${it.productId}:${it.sku}`} src={resolveImage(it.image)} onError={handleImageError} alt="" className="h-16 w-16 rounded-xl border-2 border-white bg-cream object-cover" />
                         ))}
                       </div>
                       {o.items.length > 3 && <span className="text-sm text-muted">+{o.items.length - 3}</span>}
@@ -115,14 +139,17 @@ export default function OrderHistoryPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft px-5 py-3">
+                    {o.status === 'SHIPPING' && canAdvanceOrder(o) && (
+                      <Button size="sm" onClick={() => setReceiveId(o._id)} disabled={busy}>Đã nhận được hàng</Button>
+                    )}
                     {o.status === 'PENDING' && (
                       <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelId(o._id)}>
                         Hủy đơn
                       </Button>
                     )}
-                    {o.status === 'COMPLETED' && o.pendingReviews > 0 && (
+                    {o.status === 'COMPLETED' && (
                       <LinkButton to={`/account/orders/${o._id}#review`} size="sm" variant="secondary" icon={<Star size={15} />}>
-                        Đánh giá ({o.pendingReviews})
+                        Đánh giá sản phẩm
                       </LinkButton>
                     )}
                     <LinkButton to={`/account/orders/${o._id}`} size="sm" variant="outline" iconRight={<ChevronRight size={15} />}>
@@ -140,13 +167,22 @@ export default function OrderHistoryPage() {
       </div>
 
       <ConfirmDialog
+        open={!!receiveId}
+        onClose={() => setReceiveId(null)}
+        onConfirm={confirmReceived}
+        loading={busy}
+        title="Xác nhận đã nhận được hàng?"
+        message={isStripe(data?.page.content.find((o) => o._id === receiveId)) ? 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng.' : 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD.'}
+        confirmLabel="Đã nhận được hàng"
+      />
+      <ConfirmDialog
         open={!!cancelId}
         onClose={() => setCancelId(null)}
         onConfirm={cancel}
         loading={busy}
         tone="danger"
         title="Hủy đơn hàng này?"
-        message="Chỉ đơn hàng đang chờ xác nhận mới có thể hủy. Sản phẩm sẽ được hoàn lại kho ngay sau khi hủy."
+        message={isStripe(data?.page.content.find((o) => o._id === cancelId)) ? 'Sản phẩm sẽ được hoàn lại kho. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền thử nghiệm.' : 'Chỉ đơn hàng đang chờ xác nhận mới có thể hủy. Sản phẩm sẽ được hoàn lại kho ngay sau khi hủy.'}
         confirmLabel="Hủy đơn hàng"
         cancelLabel="Giữ đơn hàng"
         reason={{ label: 'Lý do hủy đơn', presets: CUSTOMER_CANCEL_REASONS, required: true, placeholder: 'Chọn lý do ở trên hoặc nhập lý do khác' }}

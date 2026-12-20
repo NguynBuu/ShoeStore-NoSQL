@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { CalendarDays, KeyRound, Mail, Package, PencilLine, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
-import { authService } from '@/services/authService';
 import { orderService } from '@/services/orderService';
-import { ApiError } from '@/services/http';
 import { formatDate, initials } from '@/utils/format';
 import { validateFullName, validatePassword, validatePhone } from '@/utils/validation';
 import Button, { LinkButton } from '@/components/ui/Button';
@@ -14,10 +12,11 @@ import { PasswordField, TextField } from '@/components/ui/Field';
 
 export default function ProfilePage() {
   useDocumentTitle('Tài khoản của tôi');
-  const { user } = useAuth();
+  const { user, updateProfile, changePassword } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const location = useLocation();
-  const orders = useAsync(() => orderService.listMine({ page: 1, size: 1 }), []);
+  const orders = useAsync((signal) => orderService.listMine({ page: 1, size: 1 }, signal), [user?._id]);
   const [editing, setEditing] = useState(false);
   const [info, setInfo] = useState({ fullName: user?.fullName ?? '', phone: user?.phone ?? '' });
   const [infoErr, setInfoErr] = useState({});
@@ -39,7 +38,7 @@ export default function ProfilePage() {
     if (errs.fullName || errs.phone) return;
     setSavingInfo(true);
     try {
-      await authService.updateProfile(info);
+      await updateProfile(info);
       toast.success('Đã cập nhật thông tin cá nhân');
       setEditing(false);
     } catch (err) {
@@ -62,9 +61,10 @@ export default function ProfilePage() {
     if (Object.values(errs).some(Boolean)) return;
     setSavingPw(true);
     try {
-      await authService.changePassword({ currentPassword: pw.currentPassword, newPassword: pw.newPassword });
+      await changePassword({ currentPassword: pw.currentPassword, newPassword: pw.newPassword });
       toast.success('Đổi mật khẩu thành công', 'Hãy dùng mật khẩu mới cho lần đăng nhập tiếp theo.');
       setPw({ currentPassword: '', newPassword: '', confirm: '' });
+      navigate('/login', { replace: true });
     } catch (err) {
       const a = err;
       if (a.fieldErrors) setPwErr(a.fieldErrors);
@@ -143,7 +143,7 @@ export default function ProfilePage() {
             </span>
             <div>
               <h2 className="font-semibold">Đổi mật khẩu</h2>
-              <p className="text-xs text-muted">Mật khẩu mới tối thiểu 6 ký tự.</p>
+              <p className="text-xs text-muted">Mật khẩu mới tối thiểu 8 ký tự.</p>
             </div>
           </div>
           <PasswordField label="Mật khẩu hiện tại" required autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw((x) => ({ ...x, currentPassword: e.target.value }))} error={pwErr.currentPassword} />
@@ -162,10 +162,10 @@ export default function ProfilePage() {
               <Package size={18} />
             </span>
             <h2 className="mt-4 font-semibold">Đơn hàng của tôi</h2>
-            <p className="mt-1 text-sm text-muted">
+            {orders.error ? <p className="mt-1 text-sm text-danger">{orders.error.message} <button className="underline" onClick={orders.reload}>Thử lại</button></p> : <p className="mt-1 text-sm text-muted">
               Bạn có <span className="font-semibold text-ink">{orders.data?.total ?? '…'}</span> đơn hàng, trong đó{' '}
               <span className="font-semibold text-ink">{orders.data ? orders.data.counts.PENDING + orders.data.counts.CONFIRMED + orders.data.counts.SHIPPING : '…'}</span> đơn đang xử lý.
-            </p>
+            </p>}
           </div>
           <LinkButton to="/account/orders" variant="primary" className="mt-5 self-start">
             Xem lịch sử đơn hàng

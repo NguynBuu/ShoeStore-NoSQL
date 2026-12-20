@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { BadgeCheck, MessageSquareText, PencilLine, ShieldAlert, Trash2 } from 'lucide-react';
+import { MessageSquareText, PencilLine, ShieldAlert, Trash2 } from 'lucide-react';
 import { reviewService } from '@/services/reviewService';
 import { useAsync } from '@/hooks/useAsync';
 import { useAuth } from '@/context/AuthContext';
@@ -9,41 +9,40 @@ import { cn, formatDate, initials } from '@/utils/format';
 import { RatingStars } from '@/components/ui/RatingStars';
 import Button from '@/components/ui/Button';
 import Badge, { StatusBadge } from '@/components/ui/Badge';
-import Pagination from '@/components/ui/Pagination';
 import { ConfirmDialog } from '@/components/ui/Modal';
-import { EmptyState, Skeleton } from '@/components/ui/States';
 import ReviewFormModal from './ReviewFormModal';
+import Pagination from '@/components/ui/Pagination';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 
-export default function ReviewSection({ product }) {
+export default function ReviewSection({ product, onChanged }) {
   const { user, isCustomer, isAdmin } = useAuth();
   const toast = useToast();
   const location = useLocation();
   const [rating, setRating] = useState();
   const [page, setPage] = useState(1);
+  const list = useAsync((signal) => reviewService.productReviews(product._id, { rating, page }, signal), [product._id, rating, page, user?._id]);
+  const summary = list.data?.summary;
+  const ctx = useAsync((signal) => isCustomer ? reviewService.myContext(product._id, signal) : Promise.resolve(undefined), [product._id, user?._id, isCustomer]);
+  const eligible = ctx.data?.eligible ?? [];
+  const mine = ctx.data?.mine ?? [];
   const [form, setForm] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const list = useAsync(() => reviewService.productReviews(product._id, { rating, page }), [product._id, rating, page]);
-  const ctx = useAsync(() => reviewService.myContext(product._id), [product._id, user?._id]);
-  const summary = list.data?.summary;
-
+  const refresh = () => { list.reload(); ctx.reload(); onChanged?.(); };
   const remove = async () => {
-    if (!deleting) return;
+    if (!deleting || busy) return;
     setBusy(true);
     try {
       await reviewService.remove(deleting);
-      toast.success('Đã xóa đánh giá của bạn');
       setDeleting(null);
-    } catch (e) {
-      toast.error('Không thể xóa đánh giá', e.message);
-    } finally {
-      setBusy(false);
-    }
+      toast.success('Đã xóa đánh giá của bạn');
+      refresh();
+    } catch (error) {
+      toast.error('Không thể xóa đánh giá', error.message);
+      ctx.reload(); list.reload();
+    } finally { setBusy(false); }
   };
-
-  const eligible = ctx.data?.eligible ?? [];
-  const mine = ctx.data?.mine ?? [];
 
   return (
     <section id="reviews" className="scroll-mt-28">
@@ -56,13 +55,13 @@ export default function ReviewSection({ product }) {
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           <div className="card p-6">
-            {summary ? (
+            {list.error ? <ErrorState message={list.error.message} onRetry={list.reload} /> : summary ? (
               <>
                 <div className="flex items-end gap-3">
                   <span className="font-display text-[52px] leading-none font-semibold text-ink tabular-nums">{summary.count ? summary.average.toFixed(1) : '–'}</span>
                   <div className="pb-1">
                     <RatingStars value={summary.average} size={16} />
-                    <p className="mt-1 text-[13px] text-muted">{summary.count} đánh giá đã xác minh</p>
+                    <p className="mt-1 text-[13px] text-muted">{summary.count} đánh giá công khai</p>
                   </div>
                 </div>
                 <ul className="mt-5 space-y-2">
@@ -113,7 +112,7 @@ export default function ReviewSection({ product }) {
             {isAdmin && <p className="text-[13px] text-muted">Quản trị viên không thể viết đánh giá. Quản lý đánh giá tại trang quản trị.</p>}
             {isCustomer && (
               <>
-                {eligible.length > 0 ? (
+                {ctx.loading ? <p className="text-[13px] text-muted">Đang kiểm tra điều kiện đánh giá…</p> : ctx.error ? <p className="text-[13px] text-danger">{ctx.error.message} <button onClick={ctx.reload} className="underline">Thử lại</button></p> : eligible.length > 0 ? (
                   <>
                     <p className="text-sm font-semibold text-ink">Chia sẻ cảm nhận của bạn</p>
                     <p className="mt-1 text-[13px] text-muted">
@@ -124,9 +123,11 @@ export default function ReviewSection({ product }) {
                     </Button>
                   </>
                 ) : mine.length ? (
-                  <p className="text-[13px] text-muted">Bạn đã đánh giá sản phẩm này cho tất cả đơn hàng hoàn thành. Cảm ơn bạn!</p>
+                  <p className="text-[13px] text-muted">Bạn không còn đơn hàng đủ điều kiện tạo đánh giá mới.</p>
+                ) : ctx.data?.orders.length ? (
+                  <p className="text-[13px] text-muted">Đơn hàng đã có đánh giá không thể tạo lại sau khi xóa.</p>
                 ) : ctx.data?.hasPurchased ? (
-                  <p className="text-[13px] text-muted">Bạn có thể đánh giá sau khi đơn hàng chứa sản phẩm này được giao thành công.</p>
+                  <p className="text-[13px] text-muted">Bạn có thể đánh giá sau khi đơn hàng hoàn thành nếu chưa từng đánh giá cho đơn đó.</p>
                 ) : (
                   <p className="text-[13px] text-muted">Chỉ khách hàng đã mua sản phẩm trong đơn hàng hoàn thành mới có thể đánh giá.</p>
                 )}
@@ -148,7 +149,7 @@ export default function ReviewSection({ product }) {
                     <p className="mt-1 text-xs text-muted">Đơn {r.orderCode}</p>
                     {r.status === 'HIDDEN' && (
                       <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
-                        <ShieldAlert size={13} className="mt-0.5 shrink-0" /> Đánh giá đang bị ẩn do vi phạm tiêu chuẩn cộng đồng.
+                        <ShieldAlert size={13} className="mt-0.5 shrink-0" /> Đánh giá đang được quản trị viên ẩn.
                       </p>
                     )}
                     <div className="mt-2.5 flex gap-2">
@@ -167,7 +168,9 @@ export default function ReviewSection({ product }) {
         </aside>
 
         <div>
-          {list.loading && !list.data ? (
+          {list.error ? (
+            <div className="card"><ErrorState message={list.error.message} onRetry={list.reload} /></div>
+          ) : list.loading ? (
             <div className="space-y-4">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-32 w-full rounded-card" />
@@ -179,7 +182,7 @@ export default function ReviewSection({ product }) {
                 icon={<MessageSquareText size={26} strokeWidth={1.6} />}
                 title={rating ? `Chưa có đánh giá ${rating} sao` : 'Chưa có đánh giá nào'}
                 description={rating ? 'Thử chọn mức sao khác để xem thêm đánh giá.' : 'Hãy là người đầu tiên chia sẻ cảm nhận về sản phẩm này.'}
-                action={rating ? <Button variant="outline" size="sm" onClick={() => setRating(undefined)}>Xem tất cả đánh giá</Button> : undefined}
+                action={rating ? <Button variant="outline" size="sm" onClick={() => { setRating(undefined); setPage(1); }}>Xem tất cả đánh giá</Button> : undefined}
               />
             </div>
           ) : (
@@ -187,7 +190,7 @@ export default function ReviewSection({ product }) {
               {rating && (
                 <div className="mb-4 flex items-center gap-2 text-sm text-muted">
                   Đang lọc: <Badge tone="mint">{rating} sao</Badge>
-                  <button className="font-semibold text-primary hover:underline" onClick={() => setRating(undefined)}>
+                  <button className="font-semibold text-primary hover:underline" onClick={() => { setRating(undefined); setPage(1); }}>
                     Bỏ lọc
                   </button>
                 </div>
@@ -200,11 +203,6 @@ export default function ReviewSection({ product }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                           <span className="font-semibold text-ink">{r.userName}</span>
-                          {r.verified && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                              <BadgeCheck size={14} /> Đã mua hàng
-                            </span>
-                          )}
                           {r.isMine && <Badge tone="mint" size="sm">Của bạn</Badge>}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -234,23 +232,8 @@ export default function ReviewSection({ product }) {
         </div>
       </div>
 
-      <ReviewFormModal
-        open={!!form}
-        onClose={() => setForm(null)}
-        product={product}
-        orders={eligible}
-        review={form?.edit}
-      />
-      <ConfirmDialog
-        open={!!deleting}
-        onClose={() => setDeleting(null)}
-        onConfirm={remove}
-        loading={busy}
-        tone="danger"
-        title="Xóa đánh giá?"
-        message="Đánh giá sẽ bị gỡ khỏi trang sản phẩm. Bạn có thể viết lại đánh giá mới cho đơn hàng này sau."
-        confirmLabel="Xóa đánh giá"
-      />
+      {form && <ReviewFormModal open onClose={() => setForm(null)} product={product} orders={eligible} review={form.edit} onSaved={refresh} />}
+      <ConfirmDialog open={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove} loading={busy} tone="danger" title="Xóa đánh giá?" message="Đánh giá sẽ bị gỡ khỏi trang sản phẩm. Bạn không thể tạo lại đánh giá cho đơn hàng này." confirmLabel="Xóa đánh giá" />
     </section>
   );
 }

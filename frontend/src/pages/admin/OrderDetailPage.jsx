@@ -1,21 +1,25 @@
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Banknote, CalendarDays, CircleAlert, Mail, MapPin, Phone, ReceiptText, StickyNote, UserRound } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, CircleAlert, Mail, MapPin, Phone, StickyNote, UserRound } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { orderService } from '@/services/orderService';
-import { formatDate, formatDateTime, formatVND, resolveImage } from '@/utils/format';
+import { formatDateTime, formatVND, handleImageError, resolveImage } from '@/utils/format';
 import { StatusBadge } from '@/components/ui/Badge';
 import ColorSwatch from '@/components/ui/ColorSwatch';
-import { EmptyState, PageLoader } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 import OrderTimeline from '@/components/order/OrderTimeline';
 import OrderActions from '@/components/admin/OrderActions';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { awaitingPayment, paymentStatus } from '@/utils/payment';
+import Button from '@/components/ui/Button';
 
 export default function AdminOrderDetailPage() {
   const { id = '' } = useParams();
-  const { data, loading, error } = useAsync(() => orderService.adminGet(id), [id]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.adminGet(id, signal), [id]);
   useDocumentTitle(data ? `Đơn ${data.order.orderCode}` : 'Chi tiết đơn hàng');
   if (loading && !data) return <PageLoader />;
+  if (error && error.status !== 404) return <ErrorState message={error.message} onRetry={reload} />;
   if (error || !data) return <EmptyState title="Không tìm thấy đơn hàng" description={error?.message} action={<Link to="/admin/orders" className="btn btn-primary">Về danh sách đơn</Link>} />;
-  const { order: o, customer, customerOrders } = data;
+  const { order: o, customer } = data;
   const a = o.shippingAddress;
 
   return (
@@ -35,7 +39,7 @@ export default function AdminOrderDetailPage() {
               <CalendarDays size={15} /> Đặt lúc {formatDateTime(o.createdAt)} · Cập nhật {formatDateTime(o.updatedAt)}
             </p>
           </div>
-          <OrderActions order={o} size="md" />
+          <OrderActions order={o} size="md" onChanged={reload} />
         </div>
       </div>
 
@@ -73,7 +77,7 @@ export default function AdminOrderDetailPage() {
                   <tr key={it.sku}>
                     <td>
                       <div className="flex items-center gap-3">
-                        <img src={resolveImage(it.image)} alt="" className="h-12 w-12 rounded-lg bg-cream object-cover" />
+                        <img onError={handleImageError} src={resolveImage(it.image)} alt="" className="h-12 w-12 rounded-lg bg-cream object-cover" />
                         <div className="min-w-0">
                           <p className="line-clamp-1 font-semibold">{it.productName}</p>
                           <p className="font-mono text-xs text-muted">{it.sku}</p>
@@ -106,8 +110,7 @@ export default function AdminOrderDetailPage() {
                 <li className="flex gap-2.5"><UserRound size={16} className="mt-0.5 text-primary" /> <span className="font-semibold">{customer.fullName}</span></li>
                 <li className="flex gap-2.5"><Mail size={16} className="mt-0.5 text-primary" /> {customer.email}</li>
                 <li className="flex gap-2.5"><Phone size={16} className="mt-0.5 text-primary" /> {customer.phone}</li>
-                <li className="flex gap-2.5 text-muted"><CalendarDays size={16} className="mt-0.5 text-primary" /> Đăng ký {formatDate(customer.createdAt)} · {customerOrders} đơn hàng</li>
-                <li className="pt-1"><StatusBadge type="user" value={customer.status} size="sm" /></li>
+
               </ul>
             ) : (
               <p className="text-sm text-muted">Không tìm thấy thông tin khách hàng.</p>
@@ -126,8 +129,8 @@ export default function AdminOrderDetailPage() {
             <div className="flex items-start gap-3 text-sm">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-primary"><Banknote size={20} /></span>
               <div>
-                <p className="font-semibold">COD – Thanh toán khi nhận hàng</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-muted"><ReceiptText size={14} /> {o.status === 'COMPLETED' ? 'Đã thu tiền' : o.status === 'CANCELLED' ? 'Không thu tiền' : 'Chưa thu tiền'}</p>
+                <PaymentInfo order={o} />
+                {(awaitingPayment(o) || paymentStatus(o) === 'REFUND_PENDING') && <Button size="sm" variant="outline" className="mt-3" onClick={reload}>Kiểm tra trạng thái</Button>}
               </div>
             </div>
           </section>

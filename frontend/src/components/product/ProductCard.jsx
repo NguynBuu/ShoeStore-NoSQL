@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
-import { cn, formatVND, resolveImage } from '@/utils/format';
+import { cn, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import { RatingStars } from '@/components/ui/RatingStars';
 import ColorSwatch from '@/components/ui/ColorSwatch';
-import { ProductCardSkeleton } from '@/components/ui/States';
+import { EmptyState, ErrorState, ProductCardSkeleton } from '@/components/ui/States';
 
 const NEW_DAYS = 45;
 
@@ -14,7 +14,7 @@ export default function ProductCard({ product: p }) {
     <article className="group relative flex flex-col overflow-hidden rounded-card border border-line bg-white transition duration-300 hover:-translate-y-1 hover:border-[#d9d1c6] hover:shadow-lift">
       <Link to={url} tabIndex={-1} aria-hidden className="relative block aspect-square overflow-hidden bg-cream">
         <img
-          src={resolveImage(p.image)}
+          src={resolveImage(p.image)} onError={handleImageError}
           alt=""
           loading="lazy"
           className={cn('h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.05]', !p.inStock && 'opacity-60 grayscale-[35%]')}
@@ -71,9 +71,13 @@ export default function ProductCard({ product: p }) {
 export function ProductGrid({
   products,
   loading,
+  error,
+  onRetry,
   columns = 4,
   skeletons = 8,
 }) {
+  if (error) return <ErrorState message={error.message} onRetry={onRetry} />;
+  if (!loading && products?.length === 0) return <EmptyState title="Chưa có sản phẩm" compact />;
   const grid = columns === 4 ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4' : 'grid-cols-2 lg:grid-cols-3';
   return (
     <div className={cn('grid gap-3 sm:gap-5 lg:gap-6', grid)}>

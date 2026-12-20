@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Eye, ShoppingCart, X } from 'lucide-react';
 import { ORDER_STATUS, ORDER_STATUS_ORDER } from '@/constants';
@@ -10,7 +10,8 @@ import DataTable from '@/components/ui/DataTable';
 import SearchInput from '@/components/ui/SearchInput';
 import Pagination from '@/components/ui/Pagination';
 import Tabs from '@/components/ui/Tabs';
-import Badge, { StatusBadge } from '@/components/ui/Badge';
+import { StatusBadge } from '@/components/ui/Badge';
+import PaymentInfo from '@/components/order/PaymentInfo';
 import DateRangeFilter from '@/components/admin/DateRangeFilter';
 import OrderActions from '@/components/admin/OrderActions';
 export default function AdminOrdersPage() {
@@ -20,7 +21,10 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState('');
   const [range, setRange] = useState({ preset: 'custom' });
   const [page, setPage] = useState(1);
-  const { data, loading, error, reload } = useAsync(() => orderService.adminList({ q: dq, status, from: range.from, to: range.to, page }), [dq, status, range.from, range.to, page]);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.adminList({ q: dq, status, from: range.from, to: range.to, page }, signal), [dq, status, range.from, range.to, page]);
+  useEffect(() => {
+    if (data?.page && page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages));
+  }, [data?.page, page]);
 
   const columns = [
     {
@@ -45,7 +49,7 @@ export default function AdminOrdersPage() {
     { key: 'date', header: 'Ngày đặt', render: (o) => <span className="text-[13px] whitespace-nowrap text-muted">{formatDateTime(o.createdAt)}</span> },
     { key: 'qty', header: 'SL', align: 'center', render: (o) => <span className="tabular-nums">{o.itemCount}</span> },
     { key: 'total', header: 'Tổng tiền', align: 'right', render: (o) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatVND(o.totalAmount)}</span> },
-    { key: 'payment', header: 'Thanh toán', render: () => <Badge tone="beige" size="sm">COD</Badge> },
+    { key: 'payment', header: 'Thanh toán', render: (o) => <PaymentInfo order={o} compact /> },
     { key: 'status', header: 'Trạng thái', render: (o) => <StatusBadge type="order" value={o.status} /> },
     {
       key: 'actions',
@@ -53,7 +57,7 @@ export default function AdminOrdersPage() {
       align: 'right',
       render: (o) => (
         <div className="flex items-center justify-end gap-1.5">
-          <OrderActions order={o} compact />
+          <OrderActions order={o} compact onChanged={reload} />
           <Link to={`/admin/orders/${o._id}`} className="btn btn-ghost btn-sm btn-icon" aria-label="Xem chi tiết" title="Xem chi tiết">
             <Eye size={15} />
           </Link>
@@ -79,7 +83,7 @@ export default function AdminOrdersPage() {
           <span className="text-[13px] text-muted">Ngày đặt:</span>
           <DateRangeFilter presets={false} {...range} onChange={(v) => { setRange(v); setPage(1); }} />
           {(range.from || range.to) && (
-            <button onClick={() => setRange({ preset: 'custom' })} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
+            <button onClick={() => { setRange({ preset: 'custom' }); setPage(1); }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
               <X size={13} /> Xóa ngày
             </button>
           )}

@@ -1,35 +1,53 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import { ArrowLeft, Banknote, CircleAlert, MapPin, PencilLine, Star, StickyNote, UserRound, XCircle } from 'lucide-react';
+import { ArrowLeft, Banknote, CircleAlert, MapPin, PencilLine, Star, StickyNote, Trash2, UserRound, XCircle } from 'lucide-react';
 import { CUSTOMER_CANCEL_REASONS } from '@/constants';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { orderService } from '@/services/orderService';
+import { reviewService } from '@/services/reviewService';
 import { useToast } from '@/context/ToastContext';
-import { formatDateTime, formatVND, resolveImage } from '@/utils/format';
+import { formatDateTime, formatVND, resolveImage, handleImageError } from '@/utils/format';
 import Button, { LinkButton } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import ColorSwatch from '@/components/ui/ColorSwatch';
 import { ConfirmDialog } from '@/components/ui/Modal';
-import { EmptyState, PageLoader } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 import OrderTimeline from '@/components/order/OrderTimeline';
 import ReviewFormModal from '@/components/product/ReviewFormModal';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { awaitingPayment, canAdvanceOrder, isStripe, paymentStatus, readStripeResume, saveStripeResume, stripeCheckoutUrl } from '@/utils/payment';
+import { useAuth } from '@/context/AuthContext';
 
 export default function OrderDetailPage() {
   const { id = '' } = useParams();
   const location = useLocation();
   const toast = useToast();
-  const { data, loading, error } = useAsync(() => orderService.getMine(id), [id]);
+  const { user } = useAuth();
+  const resumeLock = useRef(false);
+  const { data, loading, error, reload } = useAsync((signal) => orderService.getMine(id, signal), [id]);
+  const [receiveOpen, setReceiveOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reviewing, setReviewing] = useState(null);
+  const [deletingReview, setDeletingReview] = useState(null);
   useDocumentTitle(data ? `Đơn hàng ${data.order.orderCode}` : 'Chi tiết đơn hàng');
+
+  useEffect(() => {
+    const restore = (event) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   useEffect(() => {
     if (data && location.hash === '#review') document.getElementById('order-items')?.scrollIntoView({ behavior: 'smooth' });
   }, [data, location.hash]);
+  useEffect(() => {
+    if (data && isStripe(data.order) && !awaitingPayment(data.order)) saveStripeResume(user._id, id, null);
+  }, [data, user._id, id]);
 
   if (loading && !data) return <PageLoader />;
+  if (error && ![400, 404].includes(error.status)) return <ErrorState message={error.message} onRetry={reload} />;
   if (error || !data)
     return (
       <div className="card">
@@ -40,6 +58,45 @@ export default function OrderDetailPage() {
   const { order: o, reviews } = data;
   const a = o.shippingAddress;
   const seen = new Set();
+  const resumePayload = awaitingPayment(o) ? readStripeResume(user._id, id) : null;
+  const resumePayment = async () => {
+    if (!resumePayload || resumeLock.current || busy) return;
+    resumeLock.current = true;
+    setBusy(true);
+    let redirecting = false;
+    try {
+      const result = await orderService.checkout(resumePayload);
+      if (result._id !== id) throw new Error('Mã đơn hàng không khớp.');
+      const url = stripeCheckoutUrl(result);
+      if (url) {
+        window.location.assign(url);
+        redirecting = true;
+      }
+      else toast.warning('Vui lòng kiểm tra trạng thái thanh toán mới nhất');
+    } catch (e) {
+      toast.error('Không thể tiếp tục thanh toán', e.message);
+    } finally {
+      if (!redirecting) {
+        resumeLock.current = false;
+        setBusy(false);
+        reload();
+      }
+    }
+  };
+
+  const confirmReceived = async () => {
+    setBusy(true);
+    try {
+      await orderService.confirmReceived(o._id);
+      toast.success('Đã xác nhận nhận hàng', 'Bạn có thể đánh giá sản phẩm đã nhận.');
+    } catch (e) {
+      toast.error('Không thể xác nhận nhận hàng', e.message);
+    } finally {
+      setReceiveOpen(false);
+      reload();
+      setBusy(false);
+    }
+  };
 
   const cancel = async (reason) => {
     setBusy(true);
@@ -50,8 +107,29 @@ export default function OrderDetailPage() {
     } catch (e) {
       toast.error('Không thể hủy đơn hàng', e.message);
     } finally {
+      setCancelOpen(false);
+      reload();
       setBusy(false);
     }
+  };
+
+  const editReview = async (item, reviewId) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const context = await reviewService.myContext(item.productId);
+      const existing = context.mine.find((review) => review._id === reviewId);
+      if (!existing) { reload(); toast.warning('Đánh giá không còn khả dụng'); return; }
+      setReviewing({ productId: item.productId, name: item.productName, image: item.image, review: existing });
+    } catch (error) { toast.error('Không thể tải đánh giá', error.message); }
+    finally { setBusy(false); }
+  };
+  const deleteReview = async () => {
+    if (!deletingReview || busy) return;
+    setBusy(true);
+    try { await reviewService.remove(deletingReview); setDeletingReview(null); toast.success('Đã xóa đánh giá'); }
+    catch (error) { toast.error('Không thể xóa đánh giá', error.message); }
+    finally { setBusy(false); reload(); }
   };
 
   return (
@@ -69,8 +147,11 @@ export default function OrderDetailPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge type="order" value={o.status} />
+            {o.status === 'SHIPPING' && canAdvanceOrder(o) && (
+              <Button size="sm" onClick={() => setReceiveOpen(true)} disabled={busy}>Đã nhận được hàng</Button>
+            )}
             {o.status === 'PENDING' && (
-              <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelOpen(true)}>
+              <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelOpen(true)} disabled={busy}>
                 Hủy đơn hàng
               </Button>
             )}
@@ -100,10 +181,10 @@ export default function OrderDetailPage() {
             const first = !seen.has(it.productId);
             seen.add(it.productId);
             return (
-              <li key={it.sku} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:px-6">
+              <li key={`${it.productId}:${it.sku}`} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:px-6">
                 <div className="flex flex-1 gap-4">
                   <Link to={`/products/${it.productId}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-cream">
-                    <img src={resolveImage(it.image)} alt="" className="h-full w-full object-cover" />
+                    <img src={resolveImage(it.image)} onError={handleImageError} alt="" className="h-full w-full object-cover" />
                   </Link>
                   <div className="min-w-0">
                     <Link to={`/products/${it.productId}`} className="line-clamp-2 font-semibold text-ink hover:text-primary">
@@ -125,16 +206,24 @@ export default function OrderDetailPage() {
                   <p className="font-bold text-ink tabular-nums">{formatVND(it.totalPrice)}</p>
                   {o.status === 'COMPLETED' &&
                     first &&
-                    (review ? (
-                      <span className="inline-flex items-center gap-2 text-xs text-muted">
-                        <RatingStars value={review.rating} size={12} />
-                        {review.status === 'HIDDEN' ? 'Đánh giá đang bị ẩn' : 'Đã đánh giá'}
-                      </span>
-                    ) : (
+                    (review?.reviewId ? (
+                      <div className="flex flex-col items-end gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs text-muted">
+                          {review.status !== 'DELETED' && <RatingStars value={review.rating ?? 0} size={12} />}
+                          {review.status === 'DELETED' ? 'Đánh giá đã xóa' : review.status === 'HIDDEN' ? 'Đánh giá đang bị ẩn' : 'Đã đánh giá'}
+                        </span>
+                        {review.status !== 'DELETED' && (
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => editReview(it, review.reviewId)} icon={<PencilLine size={14} />}>Sửa</Button>
+                            <Button size="sm" variant="danger-soft" disabled={busy} onClick={() => setDeletingReview(review.reviewId)} icon={<Trash2 size={14} />}>Xóa</Button>
+                          </div>
+                        )}
+                      </div>
+                    ) : review?.canReview ? (
                       <Button size="sm" variant="secondary" icon={<Star size={14} />} onClick={() => setReviewing({ productId: it.productId, name: it.productName, image: it.image })}>
                         Đánh giá sản phẩm
                       </Button>
-                    ))}
+                    ) : null)}
                 </div>
               </li>
             );
@@ -187,15 +276,27 @@ export default function OrderDetailPage() {
               <Banknote size={20} />
             </span>
             <div>
-              <p className="font-semibold">Thanh toán khi nhận hàng (COD)</p>
-              <p className="mt-0.5 text-muted">
+              <PaymentInfo order={o} />
+              {!isStripe(o) && <p className="mt-0.5 text-muted">
                 {o.status === 'COMPLETED' ? `Đã thanh toán ${formatVND(o.totalAmount)} khi nhận hàng` : o.status === 'CANCELLED' ? 'Không phát sinh thanh toán' : `Thanh toán ${formatVND(o.totalAmount)} khi nhận hàng`}
-              </p>
+              </p>}
+              {awaitingPayment(o) && <p className="mt-2 text-muted">{resumePayload ? 'Bạn có thể tiếp tục phiên thanh toán hoặc hủy đơn.' : 'Nếu không thể quay lại phiên thanh toán ban đầu, bạn có thể hủy đơn và đặt lại.'}</p>}
+              {resumePayload && <Button size="sm" className="mt-3" loading={busy} disabled={busy} onClick={resumePayment}>Tiếp tục thanh toán</Button>}
+              {(awaitingPayment(o) || paymentStatus(o) === 'REFUND_PENDING') && <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={reload}>Kiểm tra trạng thái</Button>}
             </div>
           </div>
         </div>
       </div>
 
+      <ConfirmDialog
+        open={receiveOpen}
+        onClose={() => setReceiveOpen(false)}
+        onConfirm={confirmReceived}
+        loading={busy}
+        title="Xác nhận đã nhận được hàng?"
+        message={isStripe(o) ? 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng.' : 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD.'}
+        confirmLabel="Đã nhận được hàng"
+      />
       <ConfirmDialog
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
@@ -203,7 +304,7 @@ export default function OrderDetailPage() {
         loading={busy}
         tone="danger"
         title={`Hủy đơn hàng ${o.orderCode}?`}
-        message="Sau khi hủy, sản phẩm sẽ được hoàn lại kho và bạn không thể khôi phục đơn hàng này."
+        message={isStripe(o) ? 'Sản phẩm sẽ được hoàn lại kho. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền thử nghiệm.' : 'Sau khi hủy, sản phẩm sẽ được hoàn lại kho và bạn không thể khôi phục đơn hàng này.'}
         confirmLabel="Hủy đơn hàng"
         cancelLabel="Giữ đơn hàng"
         reason={{ label: 'Lý do hủy đơn', presets: CUSTOMER_CANCEL_REASONS, required: true }}
@@ -212,10 +313,13 @@ export default function OrderDetailPage() {
         <ReviewFormModal
           open
           onClose={() => setReviewing(null)}
+          onSaved={reload}
+          review={reviewing.review}
           product={{ _id: reviewing.productId, name: reviewing.name, image: reviewing.image }}
           orders={[{ orderId: o._id, orderCode: o.orderCode, completedAt: o.completedAt }]}
         />
       )}
+      <ConfirmDialog open={!!deletingReview} onClose={() => setDeletingReview(null)} onConfirm={deleteReview} loading={busy} tone="danger" title="Xóa đánh giá?" message="Bạn sẽ không thể tạo lại đánh giá cho đơn hàng này." confirmLabel="Xóa đánh giá" />
       <p className="text-center text-xs text-muted">
         <PencilLine size={12} className="mr-1 inline" /> Tên sản phẩm và đơn giá được lưu tại thời điểm đặt hàng.
       </p>

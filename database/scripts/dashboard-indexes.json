@@ -1,0 +1,15 @@
+[
+  {
+    "createIndexes": "orders",
+    "indexes": [
+      {
+        "key": { "status": 1, "completedAt": 1 },
+        "name": "ix_orders_dashboard_status_completed_at"
+      },
+      {
+        "key": { "createdAt": -1, "_id": -1 },
+        "name": "ix_orders_dashboard_created_at_id"
+      }
+    ]
+  }
+]

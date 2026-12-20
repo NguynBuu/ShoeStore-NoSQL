@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Eye, EyeOff, MessageSquareText, RotateCcw, ShieldCheck, Star, X } from 'lucide-react';
-import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
+import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
 import { reviewService } from '@/services/reviewService';
 import { useToast } from '@/context/ToastContext';
-import { formatDate, formatDateTime, resolveImage } from '@/utils/format';
+import { formatDate, formatDateTime, handleImageError, resolveImage } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import Button, { IconButton } from '@/components/ui/Button';
 import DataTable from '@/components/ui/DataTable';
+import SearchInput from '@/components/ui/SearchInput';
 import Pagination from '@/components/ui/Pagination';
 import KpiCard from '@/components/ui/KpiCard';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -17,20 +18,25 @@ import DateRangeFilter from '@/components/admin/DateRangeFilter';
 export default function AdminReviewsPage() {
   useDocumentTitle('Quản lý đánh giá');
   const toast = useToast();
+  const [q, setQ] = useState('');
+  const dq = useDebounce(q, 300);
   const [productId, setProductId] = useState('');
   const [rating, setRating] = useState('');
   const [status, setStatus] = useState('');
   const [range, setRange] = useState({ preset: 'custom' });
   const [page, setPage] = useState(1);
   const { data, loading, error, reload } = useAsync(
-    () => reviewService.adminList({ productId, rating: rating ? Number(rating) : undefined, status, from: range.from, to: range.to, page }),
-    [productId, rating, status, range.from, range.to, page],
+    (signal) => reviewService.adminList({ q: dq, productId, rating: rating ? Number(rating) : undefined, status, from: range.from, to: range.to, page }, signal),
+    [dq, productId, rating, status, range.from, range.to, page],
   );
+  useEffect(() => {
+    if (data?.page && page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages));
+  }, [data?.page, page]);
   const [viewing, setViewing] = useState(null);
   const [moderating, setModerating] = useState(null);
   const [busy, setBusy] = useState(false);
   const s = data?.summary;
-  const filtered = !!(productId || rating || status || range.from || range.to);
+  const filtered = !!(q || productId || rating || status || range.from || range.to);
 
   const moderate = async () => {
     if (!moderating) return;
@@ -45,6 +51,7 @@ export default function AdminReviewsPage() {
       toast.error('Thao tác thất bại', e.message);
     } finally {
       setBusy(false);
+      reload();
     }
   };
 
@@ -54,7 +61,7 @@ export default function AdminReviewsPage() {
       header: 'Sản phẩm',
       render: (r) => (
         <div className="flex items-center gap-3">
-          <img src={resolveImage(r.productImage)} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-cream object-cover" />
+          <img onError={handleImageError} src={resolveImage(r.productImage)} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-cream object-cover" />
           <span className="line-clamp-2 max-w-[180px] text-[13px] font-semibold">{r.productName}</span>
         </div>
       ),
@@ -90,6 +97,7 @@ export default function AdminReviewsPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Tìm đánh giá…" compact className="flex-1" />
         <select aria-label="Lọc sản phẩm" className="input input-sm w-full bg-white sm:w-64" value={productId} onChange={(e) => { setProductId(e.target.value); setPage(1); }}>
           <option value="">Tất cả sản phẩm</option>
           {data?.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -106,7 +114,7 @@ export default function AdminReviewsPage() {
         </select>
         <DateRangeFilter presets={false} {...range} onChange={(v) => { setRange(v); setPage(1); }} />
         {filtered && (
-          <button onClick={() => { setProductId(''); setRating(''); setStatus(''); setRange({ preset: 'custom' }); setPage(1); }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
+          <button onClick={() => { setQ(''); setProductId(''); setRating(''); setStatus(''); setRange({ preset: 'custom' }); setPage(1); }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
             <X size={13} /> Xóa bộ lọc
           </button>
         )}
@@ -139,7 +147,7 @@ export default function AdminReviewsPage() {
           }
         >
           <div className="flex items-center gap-3 rounded-xl bg-cream p-3">
-            <img src={resolveImage(viewing.productImage)} alt="" className="h-14 w-14 rounded-lg object-cover" />
+            <img onError={handleImageError} src={resolveImage(viewing.productImage)} alt="" className="h-14 w-14 rounded-lg object-cover" />
             <div className="min-w-0">
               <p className="line-clamp-1 text-sm font-semibold">{viewing.productName}</p>
               <p className="text-xs text-muted">Đơn {viewing.orderCode}</p>
@@ -150,7 +158,7 @@ export default function AdminReviewsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-semibold">{viewing.customerName}</p>
-                <p className="text-xs text-muted">{viewing.customerEmail}</p>
+
               </div>
               <RatingStars value={viewing.rating} size={16} />
             </div>

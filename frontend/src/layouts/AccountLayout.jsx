@@ -66,7 +66,7 @@ export default function AccountLayout() {
         open={confirm}
         onClose={() => setConfirm(false)}
         title="Đăng xuất khỏi tài khoản?"
-        message="Giỏ hàng của bạn vẫn được lưu cho lần đăng nhập tiếp theo."
+        message="Bạn sẽ cần đăng nhập lại để truy cập tài khoản."
         confirmLabel="Đăng xuất"
         onConfirm={() => {
           logout();

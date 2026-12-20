@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Eye, Lock, LockOpen, UserCheck, UserX, Users } from 'lucide-react';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
@@ -13,9 +13,9 @@ import Pagination from '@/components/ui/Pagination';
 import KpiCard from '@/components/ui/KpiCard';
 import { StatusBadge } from '@/components/ui/Badge';
 import Modal, { ConfirmDialog } from '@/components/ui/Modal';
-import { PageLoader } from '@/components/ui/States';
+import { ErrorState, PageLoader } from '@/components/ui/States';
 function UserDetailModal({ id, onClose, onToggle }) {
-  const { data } = useAsync(() => userService.get(id), [id]);
+  const { data, error, reload } = useAsync((signal) => userService.get(id, signal), [id]);
   const u = data?.user;
   return (
     <Modal open onClose={onClose} size="lg" title="Thông tin khách hàng" footer={u && (
@@ -23,7 +23,7 @@ function UserDetailModal({ id, onClose, onToggle }) {
         {u.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
       </Button>
     )}>
-      {!data || !u ? (
+      {error ? <ErrorState message={error.message} onRetry={reload} /> : !data || !u ? (
         <PageLoader />
       ) : (
         <div className="space-y-5">
@@ -79,7 +79,10 @@ export default function AdminUsersPage() {
   const dq = useDebounce(q, 300);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const { data, loading, error, reload } = useAsync(() => userService.list({ q: dq, status, page }), [dq, status, page]);
+  const { data, loading, error, reload } = useAsync((signal) => userService.list({ q: dq, status, page }, signal), [dq, status, page]);
+  useEffect(() => {
+    if (data?.page && page > Math.max(1, data.page.totalPages)) setPage(Math.max(1, data.page.totalPages));
+  }, [data?.page, page]);
   const [viewing, setViewing] = useState(null);
   const [toggling, setToggling] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -93,10 +96,12 @@ export default function AdminUsersPage() {
       await userService.setStatus(toggling._id, lock ? 'LOCKED' : 'ACTIVE');
       toast.success(lock ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản', toggling.fullName);
       setToggling(null);
+      setViewing(null);
     } catch (e) {
       toast.error('Thao tác thất bại', e.message);
     } finally {
       setBusy(false);
+      reload();
     }
   };
 

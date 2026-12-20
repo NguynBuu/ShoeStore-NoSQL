@@ -4,9 +4,9 @@ import { Droplets, HandCoins, PackageX, ShieldCheck, ShoppingBag, Sparkles, Truc
 import { GENDER_LABEL, LOW_STOCK_THRESHOLD, SHIPPING_FEE } from '@/constants';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { productService } from '@/services/productService';
-import { cartService } from '@/services/cartService';
+import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { ApiError } from '@/services/http';
 import { cn, formatVND } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { LinkButton } from '@/components/ui/Button';
@@ -14,26 +14,31 @@ import Badge from '@/components/ui/Badge';
 import QuantityStepper from '@/components/ui/QuantityStepper';
 import Tabs from '@/components/ui/Tabs';
 import { RatingStars } from '@/components/ui/RatingStars';
-import { EmptyState, PageLoader } from '@/components/ui/States';
+import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 import ProductGallery from '@/components/product/ProductGallery';
 import VariantSelector from '@/components/product/VariantSelector';
 import ReviewSection from '@/components/product/ReviewSection';
 import { ProductGrid } from '@/components/product/ProductCard';
 import SectionHeading from '@/components/product/SectionHeading';
 
-const SPECIAL_KEYS = ['Chất liệu', 'Bảo quản'];
+const MATERIAL_KEYS = ['material', 'Chất liệu'];
+const CARE_KEYS = ['careInstructions', 'Bảo quản'];
+const ATTRIBUTE_LABELS = { material: 'Chất liệu', soleMaterial: 'Chất liệu đế', closureType: 'Kiểu đóng', cushioning: 'Đệm', heelHeight: 'Độ cao gót (cm)', heelType: 'Kiểu gót', toeStyle: 'Kiểu mũi', shaftHeight: 'Chiều cao cổ (cm)', strapType: 'Kiểu quai', sportType: 'Môn thể thao', shoeWeight: 'Trọng lượng', upperMaterial: 'Chất liệu thân', waterproof: 'Chống nước', careInstructions: 'Bảo quản' };
+const displayAttribute = (value) => typeof value === 'object' ? JSON.stringify(value) : value === true ? 'Có' : value === false ? 'Không' : String(value ?? '—');
 
 export default function ProductDetailPage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
+  const { user, isAdmin, loading: authLoading } = useAuth();
+  const cart = useCart();
   const toast = useToast();
-  const detail = useAsync(() => productService.detail(id), [id]);
-  const related = useAsync(() => productService.related(id), [id]);
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(null);
+  const [sizeError, setSizeError] = useState('');
+  const detail = useAsync((signal) => productService.detail(id, signal), [id]);
+  const related = useAsync((signal) => productService.related(id, 4, signal), [id]);
   const [color, setColor] = useState(null);
   const [size, setSize] = useState(null);
   const [qty, setQty] = useState(1);
-  const [sizeError, setSizeError] = useState('');
-  const [busy, setBusy] = useState(null);
   const [tab, setTab] = useState('desc');
 
   const product = detail.data?.product;
@@ -56,14 +61,14 @@ export default function ProductDetailPage() {
   }, [variant, qty]);
 
   if (detail.loading && !detail.data) return <PageLoader label="Đang tải sản phẩm…" />;
+  if (detail.error && ![400, 404].includes(detail.error.status)) return <div className="container-shop py-16"><ErrorState message={detail.error.message} onRetry={detail.reload} /></div>;
   if (detail.error || !product || !detail.data) {
-    const unavailable = detail.error instanceof ApiError && detail.error.code === 'PRODUCT_UNAVAILABLE';
     return (
       <div className="container-shop py-16">
         <EmptyState
           icon={<PackageX size={26} strokeWidth={1.6} />}
-          title={unavailable ? 'Sản phẩm đã ngừng kinh doanh' : 'Không tìm thấy sản phẩm'}
-          description={unavailable ? 'Sản phẩm hoặc danh mục này hiện không còn mở bán. Mời bạn tham khảo các mẫu giày khác.' : 'Sản phẩm bạn tìm không tồn tại hoặc đã bị gỡ bỏ.'}
+          title="Sản phẩm không khả dụng"
+          description="Sản phẩm không tồn tại hoặc đã ngừng kinh doanh. Mời bạn tham khảo các mẫu giày khác."
           action={<LinkButton to="/products">Tiếp tục mua sắm</LinkButton>}
         />
       </div>
@@ -77,27 +82,25 @@ export default function ProductDetailPage() {
     setColor(c);
     if (size && !product.variants.some((v) => v.color === c && v.size === size && v.status === 'ACTIVE' && v.stock > 0)) setSize(null);
   };
-  const onSize = (s) => {
-    setSize(s);
-    setSizeError('');
-  };
-
+  const onSize = (value) => { setSize(value); setSizeError(''); };
   const add = async (mode) => {
-    if (!color) return setSizeError('Vui lòng chọn màu sắc');
-    if (!size || !variant) return setSizeError('Vui lòng chọn size trước khi thêm vào giỏ hàng');
-    setBusy(mode);
+    if (!user) { navigate('/login?redirect=' + encodeURIComponent('/products/' + id)); return; }
+    if (!variant || stock <= 0) { setSizeError('Vui lòng chọn size và màu còn hàng'); return; }
+    setAdding(mode);
     try {
-      await cartService.add(product._id, variant.sku, qty);
+      await cart.add(product._id, variant.sku, qty);
       if (mode === 'buy') navigate('/cart');
-      else toast.success('Đã thêm vào giỏ hàng', `${product.name} · ${color} · Size ${size} × ${qty}`);
-    } catch (e) {
-      toast.error('Không thể thêm vào giỏ hàng', e.message);
-    } finally {
-      setBusy(null);
-    }
+      else toast.success('Đã thêm vào giỏ hàng', product.name + ' · ' + color + ' · Size ' + size);
+    } catch (error) {
+      toast.error('Không thể thêm vào giỏ hàng', error.message);
+      detail.reload();
+    } finally { setAdding(null); }
   };
 
-  const specs = Object.entries(product.attributes).filter(([k]) => !SPECIAL_KEYS.includes(k));
+  const attributes = product.attributes ?? {};
+  const specs = Object.entries(attributes).filter(([key]) => ![...MATERIAL_KEYS, ...CARE_KEYS].includes(key)).map(([key, value]) => [ATTRIBUTE_LABELS[key] ?? key, displayAttribute(value)]);
+  const material = MATERIAL_KEYS.map((key) => attributes[key]).find((value) => value != null);
+  const care = CARE_KEYS.map((key) => attributes[key]).find((value) => value != null);
   const activeSizes = [...new Set(product.variants.filter((v) => v.status === 'ACTIVE').map((v) => v.size))].sort((a, b) => a - b);
   const general = [
     ['Thương hiệu', product.brand],
@@ -173,13 +176,15 @@ export default function ProductDetailPage() {
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Button size="lg" icon={<ShoppingBag size={18} />} loading={busy === 'add'} disabled={!!busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('add')}>
+            <Button size="lg" icon={<ShoppingBag size={18} />} loading={adding === 'add'} disabled={isAdmin || authLoading || cart.busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('add')}>
               Thêm vào giỏ hàng
             </Button>
-            <Button size="lg" variant="secondary" icon={<Zap size={18} />} loading={busy === 'buy'} disabled={!!busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('buy')}>
+            <Button size="lg" variant="secondary" icon={<Zap size={18} />} loading={adding === 'buy'} disabled={isAdmin || authLoading || cart.busy || totalActiveStock === 0 || (!!variant && stock <= 0)} onClick={() => add('buy')}>
               Mua ngay
             </Button>
           </div>
+
+          {isAdmin && <p className="mt-2 text-xs text-muted">Tài khoản quản trị không thể mua hàng.</p>}
 
           <ul className="mt-7 grid gap-3 rounded-card border border-line p-4 text-sm sm:grid-cols-3 sm:p-5">
             <li className="flex items-start gap-2.5">
@@ -275,13 +280,13 @@ export default function ProductDetailPage() {
                 <p className="flex items-center gap-2 font-semibold text-ink">
                   <Sparkles size={17} className="text-primary" /> Chất liệu
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-ink/80">{product.attributes['Chất liệu'] ?? 'Đang cập nhật.'}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink/80">{material != null ? displayAttribute(material) : 'Đang cập nhật.'}</p>
               </div>
               <div className="rounded-card bg-cream p-5">
                 <p className="flex items-center gap-2 font-semibold text-ink">
                   <Droplets size={17} className="text-primary" /> Hướng dẫn bảo quản
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-ink/80">{product.attributes['Bảo quản'] ?? 'Đang cập nhật.'}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink/80">{care != null ? displayAttribute(care) : 'Đang cập nhật.'}</p>
               </div>
             </div>
           )}
@@ -289,13 +294,13 @@ export default function ProductDetailPage() {
       </section>
 
       <div className="mt-14 lg:mt-20">
-        <ReviewSection product={{ _id: product._id, name: product.name, image: product.images[0] ?? '' }} />
+        <ReviewSection key={product._id} onChanged={detail.reload} product={{ _id: product._id, name: product.name, image: product.images[0] ?? '' }} />
       </div>
 
-      {related.data && related.data.length > 0 && (
+      {(related.loading || related.error || related.data?.length > 0) && (
         <section className="mt-16 lg:mt-20">
           <SectionHeading eyebrow="Gợi ý" title="Có thể bạn cũng thích" link={{ to: `/categories/${category._id}`, label: `Xem thêm ${category.name}` }} />
-          <ProductGrid products={related.data} skeletons={4} />
+          <ProductGrid products={related.data} loading={related.loading} error={related.error} onRetry={related.reload} skeletons={4} />
         </section>
       )}
     </div>

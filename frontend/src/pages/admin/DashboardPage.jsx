@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { AlertOctagon, ArrowRight, LayoutDashboard, Package, ShoppingCart, TrendingUp, TriangleAlert, Users, Wallet } from 'lucide-react';
+import { AlertOctagon, ArrowRight, FileText, FileSpreadsheet, LayoutDashboard, Package, ShoppingCart, TrendingUp, TriangleAlert, Users, Wallet } from 'lucide-react';
 import { ORDER_STATUS } from '@/constants';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { dashboardService } from '@/services/dashboardService';
-import { formatCompactVND, formatDate, formatNumber, formatVND, resolveImage } from '@/utils/format';
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
+import Button from '@/components/ui/Button';
+import { formatCompactVND, formatDate, formatNumber, formatVND, handleImageError, resolveImage } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
 import KpiCard from '@/components/ui/KpiCard';
 import { BarChart, DonutChart, HBarChart } from '@/components/ui/Charts';
@@ -39,8 +42,36 @@ function Panel({ title, subtitle, action, children, className }) {
 export default function DashboardPage() {
   useDocumentTitle('Tổng quan quản trị');
   const [range, setRange] = useState({ preset: '365d', ...rangeFromPreset('365d') });
-  const { data, loading, error, reload } = useAsync(() => dashboardService.stats({ from: range.from, to: range.to }), [range.from, range.to]);
+  const { data: loadedData, loading, error, reload } = useAsync((signal) => {
+    if (!range.from || !range.to || Date.parse(range.to) - Date.parse(range.from) > 365 * 86400000 || range.from > range.to) {
+      throw new Error('Chọn đủ hai ngày trong khoảng tối đa 366 ngày.');
+    }
+    return dashboardService.stats({ from: range.from, to: range.to }, signal);
+  }, [range.from, range.to]);
+  const toast = useToast();
+  const { isAdmin } = useAuth();
+  const [exporting, setExporting] = useState(null);
+  const [fresh, setFresh] = useState(null);
+  const data = fresh?.base === loadedData && loadedData ? fresh.report : loadedData;
   const k = data?.kpis;
+
+  const exportReport = async (format) => {
+    if (!isAdmin || !data || loading || error || exporting) return;
+    setExporting(format);
+    try {
+      // Refresh once so the exported stock snapshot is current and the displayed figures match.
+      const report = await dashboardService.stats({ from: data.from, to: data.to });
+      const now = new Date();
+      setFresh({ base: loadedData, report });
+      const { downloadDashboardReport } = await import('@/services/dashboardReport');
+      await downloadDashboardReport(format, report, now);
+      toast.success('Đã xuất báo cáo', format === 'pdf' ? 'Tệp PDF đã được tải xuống.' : 'Tệp Excel đã được tải xuống.');
+    } catch (e) {
+      toast.error('Không thể xuất báo cáo', e.message || 'Vui lòng thử lại.');
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <div>
@@ -48,7 +79,17 @@ export default function DashboardPage() {
         icon={LayoutDashboard}
         title="Tổng quan"
         description="Số liệu được tính trực tiếp từ dữ liệu đơn hàng, sản phẩm và khách hàng của cửa hàng."
-        actions={<DateRangeFilter {...range} onChange={setRange} />}
+        actions={
+          <>
+            <DateRangeFilter allowAll={false} {...range} onChange={setRange} />
+            {isAdmin && (
+              <>
+                <Button size="sm" icon={<FileText size={16} />} loading={exporting === 'pdf'} disabled={!data || loading || !!error || !!exporting} onClick={() => exportReport('pdf')}>Xuất PDF</Button>
+                <Button size="sm" variant="outline" icon={<FileSpreadsheet size={16} />} loading={exporting === 'xlsx'} disabled={!data || loading || !!error || !!exporting} onClick={() => exportReport('xlsx')}>Xuất Excel</Button>
+              </>
+            )}
+          </>
+        }
       />
 
       {error ? (
@@ -155,7 +196,7 @@ export default function DashboardPage() {
                 <ul className="scrollbar-thin max-h-[320px] divide-y divide-line-soft overflow-y-auto pr-1">
                   {data.lowStock.map((v) => (
                     <li key={v.sku} className="flex items-center gap-3 py-2.5">
-                      <img src={resolveImage(v.image)} alt="" className="h-10 w-10 rounded-lg bg-cream object-cover" />
+                      <img onError={handleImageError} src={resolveImage(v.image)} alt="" className="h-10 w-10 rounded-lg bg-cream object-cover" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{v.productName}</p>
                         <p className="flex items-center gap-1.5 text-xs text-muted">
@@ -187,7 +228,7 @@ export default function DashboardPage() {
                 <ul className="scrollbar-thin max-h-[320px] divide-y divide-line-soft overflow-y-auto pr-1">
                   {data.outOfStock.map((v) => (
                     <li key={v.sku} className="flex items-center gap-3 py-2.5">
-                      <img src={resolveImage(v.image)} alt="" className="h-10 w-10 rounded-lg bg-cream object-cover opacity-70 grayscale" />
+                      <img onError={handleImageError} src={resolveImage(v.image)} alt="" className="h-10 w-10 rounded-lg bg-cream object-cover opacity-70 grayscale" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{v.productName}</p>
                         <p className="flex items-center gap-1.5 text-xs text-muted">

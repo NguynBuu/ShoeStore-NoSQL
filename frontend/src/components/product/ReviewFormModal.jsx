@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { REVIEW_MAX_LENGTH } from '@/constants';
 import { reviewService } from '@/services/reviewService';
-import { ApiError } from '@/services/http';
+import { ApiError } from '@/services/ApiError';
 import { useToast } from '@/context/ToastContext';
-import { formatDate, resolveImage } from '@/utils/format';
+import { formatDate, resolveImage, handleImageError } from '@/utils/format';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { RatingInput } from '@/components/ui/RatingStars';
@@ -26,6 +26,7 @@ export default function ReviewFormModal({ open, onClose, product, orders = [], r
   }, [open, review?._id]);
 
   const submit = async () => {
+    if (saving) return;
     const e = {};
     if (!rating) e.rating = 'Vui lòng chọn số sao';
     if (comment.trim().length < 10) e.comment = 'Nội dung đánh giá tối thiểu 10 ký tự';
@@ -58,14 +59,14 @@ export default function ReviewFormModal({ open, onClose, product, orders = [], r
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Hủy
           </Button>
-          <Button onClick={submit} loading={saving}>
+          <Button onClick={submit} loading={saving} disabled={!review && !orders.length}>
             {review ? 'Lưu thay đổi' : 'Gửi đánh giá'}
           </Button>
         </>
       }
     >
       <div className="mb-5 flex items-center gap-3 rounded-xl bg-cream p-3">
-        <img src={resolveImage(product.image)} alt="" className="h-14 w-14 rounded-lg object-cover" />
+        <img src={resolveImage(product.image)} onError={handleImageError} alt="" className="h-14 w-14 rounded-lg object-cover" />
         <div className="min-w-0">
           <p className="line-clamp-2 text-sm font-semibold text-ink">{product.name}</p>
           {review?.orderCode && <p className="text-xs text-muted">Đơn hàng {review.orderCode}</p>}

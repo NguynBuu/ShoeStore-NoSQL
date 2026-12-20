@@ -10,6 +10,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface OrderRepository extends MongoRepository<Order, ObjectId> {
 
 	Optional<Order> findByOrderCode(String orderCode);
+	Optional<Order> findByIdAndUserId(ObjectId id, ObjectId userId);
 
 	List<Order> findByUserId(ObjectId userId);
 

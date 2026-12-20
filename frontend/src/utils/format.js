@@ -45,12 +45,31 @@ export function cn(...classes) {
   return classes.filter(Boolean).join(' ');
 }
 
-/** Resolve stored image paths against the deployment base URL. */
+const placeholderSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <rect width="480" height="360" fill="#f3f0ea"/>
+  <text x="240" y="180" text-anchor="middle" dominant-baseline="middle"
+        font-family="sans-serif" font-size="21" fill="#42564b">Ảnh đang cập nhật</text>
+</svg>`;
+export const IMAGE_PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(placeholderSvg)}`;
+
+/** Resolve backend uploads, static frontend assets and missing paths. */
 export function resolveImage(src) {
-  if (!src) return '';
+  if (typeof src !== 'string' || !src.trim()) return IMAGE_PLACEHOLDER;
   if (/^(https?:|data:|blob:)/.test(src)) return src;
+  if (src.startsWith('/uploads/')) {
+    if (!/^\/uploads\/products\/[a-z0-9][a-z0-9._-]*\.(jpe?g|png|webp)$/i.test(src) || src.includes('..')) return IMAGE_PLACEHOLDER;
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
+    return `${apiBase.replace(/\/api$/, '')}${src}`;
+  }
+  if (/^\/images\/sp\d{3}-(front|side)\.jpg$/.test(src)) return IMAGE_PLACEHOLDER;
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${base}${src.startsWith('/') ? src : `/${src}`}`;
+}
+
+/** Use as an img onError handler when loading a remote or stored image fails. */
+export function handleImageError(event) {
+  const image = event.currentTarget;
+  if (image.getAttribute('src') !== IMAGE_PLACEHOLDER) image.src = IMAGE_PLACEHOLDER;
 }
 
 export function normalize(text) {

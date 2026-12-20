@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { Eye, EyeOff, FolderTree, PencilLine, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Eye, EyeOff, FolderTree, PencilLine, Plus } from 'lucide-react';
 import { useAsync, useDebounce, useDocumentTitle } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
-import { ApiError } from '@/services/http';
 import { useToast } from '@/context/ToastContext';
 import { formatDate, shortId } from '@/utils/format';
 import { AdminPageHeader } from '@/layouts/AdminLayout';
@@ -20,25 +19,28 @@ export default function AdminCategoriesPage() {
   const dq = useDebounce(q, 300);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const { data, loading, error, reload } = useAsync(() => categoryService.adminList({ q: dq, status, page }), [dq, status, page]);
+  const { data, loading, error, reload } = useAsync((signal) => categoryService.adminList({ q: dq, status, page }, signal), [dq, status, page]);
+  useEffect(() => {
+    if (data && page > Math.max(1, data.totalPages)) setPage(Math.max(1, data.totalPages));
+  }, [data, page]);
 
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', description: '', status: 'ACTIVE' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState(null);
-  const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const openForm = (c) => {
     setEditing(c);
     setErrors({});
-    setForm(c === 'new' ? { name: '', description: '', status: 'ACTIVE' } : { name: c.name, description: c.description, status: c.status });
+    setForm(c === 'new' ? { name: '', description: '', status: 'ACTIVE' } : { name: c.name, description: c.description ?? '', status: c.status });
   };
 
   const save = async () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Vui lòng nhập tên danh mục';
+    if (!form.name.trim() || form.name.length > 60) e.name = 'Nhập tên danh mục (tối đa 60 ký tự).';
+    if (form.description.length > 300) e.description = 'Mô tả tối đa 300 ký tự.';
     setErrors(e);
     if (Object.keys(e).length) return;
     setSaving(true);
@@ -53,6 +55,7 @@ export default function AdminCategoriesPage() {
       toast.error('Không thể lưu danh mục', a.message);
     } finally {
       setSaving(false);
+      reload();
     }
   };
 
@@ -66,6 +69,7 @@ export default function AdminCategoriesPage() {
       toast.error('Thao tác thất bại', e.message);
     } finally {
       setBusy(false);
+      reload();
     }
   };
 
@@ -92,14 +96,6 @@ export default function AdminCategoriesPage() {
         <div className="flex justify-end gap-1">
           <IconButton size="sm" label="Chỉnh sửa" icon={<PencilLine size={15} />} onClick={() => openForm(c)} />
           <IconButton size="sm" label={c.status === 'ACTIVE' ? 'Ẩn danh mục' : 'Hiển thị danh mục'} icon={c.status === 'ACTIVE' ? <EyeOff size={15} /> : <Eye size={15} />} onClick={() => setToggling(c)} />
-          <IconButton
-            size="sm"
-            label={c.productCount > 0 ? 'Không thể xóa danh mục đang có sản phẩm' : 'Xóa danh mục'}
-            icon={<Trash2 size={15} />}
-            className="hover:bg-danger-soft! hover:text-danger"
-            disabled={c.productCount > 0}
-            onClick={() => setDeleting(c)}
-          />
         </div>
       ),
     },
@@ -135,7 +131,7 @@ export default function AdminCategoriesPage() {
         empty={{ title: 'Không tìm thấy danh mục', description: 'Thử thay đổi từ khóa hoặc bộ lọc trạng thái.' }}
         footer={data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} size={data.size} unit="danh mục" onChange={setPage} />}
       />
-      <p className="mt-3 text-xs text-muted">Danh mục đang chứa sản phẩm không thể xóa vĩnh viễn — hãy ẩn danh mục để ngừng kinh doanh.</p>
+      <p className="mt-3 text-xs text-muted">Ẩn danh mục để ngừng kinh doanh sản phẩm thuộc danh mục đó.</p>
 
       <Modal
         open={!!editing}
@@ -174,18 +170,6 @@ export default function AdminCategoriesPage() {
         onConfirm={() => {
           if (toggling)
             run(() => categoryService.setStatus(toggling._id, toggling.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'), toggling.status === 'ACTIVE' ? 'Đã ẩn danh mục' : 'Đã hiển thị danh mục', () => setToggling(null));
-        }}
-      />
-      <ConfirmDialog
-        open={!!deleting}
-        onClose={() => setDeleting(null)}
-        loading={busy}
-        tone="danger"
-        title={`Xóa danh mục “${deleting?.name}”?`}
-        message="Danh mục không có sản phẩm nên có thể xóa vĩnh viễn. Thao tác này không thể hoàn tác."
-        confirmLabel="Xóa vĩnh viễn"
-        onConfirm={() => {
-          if (deleting) run(() => categoryService.remove(deleting._id), 'Đã xóa danh mục', () => setDeleting(null));
         }}
       />
     </div>

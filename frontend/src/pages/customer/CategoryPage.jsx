@@ -2,17 +2,18 @@ import { useParams } from 'react-router';
 import { FolderX } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { categoryService } from '@/services/categoryService';
-import { resolveImage } from '@/utils/format';
+import { resolveImage, handleImageError } from '@/utils/format';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { LinkButton } from '@/components/ui/Button';
-import { EmptyState, Skeleton } from '@/components/ui/States';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import ProductCatalog from '@/components/product/ProductCatalog';
 
 export default function CategoryPage() {
   const { id = '' } = useParams();
-  const { data, loading, error } = useAsync(() => categoryService.getPublic(id), [id]);
+  const { data, loading, error, reload } = useAsync((signal) => categoryService.getPublic(id, signal), [id]);
   useDocumentTitle(data?.name ?? 'Danh mục');
 
+  if (error && ![400, 404].includes(error.status)) return <div className="container-shop py-16"><ErrorState message={error.message} onRetry={reload} /></div>;
   if (error)
     return (
       <div className="container-shop py-16">
@@ -45,10 +46,10 @@ export default function CategoryPage() {
           )}
         </div>
         {data?.cover && (
-          <img src={resolveImage(data.cover)} alt="" className="absolute top-0 right-0 hidden h-full w-[42%] object-cover mix-blend-multiply md:block" />
+          <img src={resolveImage(data.cover)} onError={handleImageError} alt="" className="absolute top-0 right-0 hidden h-full w-[42%] object-cover mix-blend-multiply md:block" />
         )}
       </div>
-      <ProductCatalog categoryId={id} />
+      {data && <ProductCatalog categoryId={id} />}
     </div>
   );
 }

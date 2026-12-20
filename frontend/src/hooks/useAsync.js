@@ -1,47 +1,25 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getVersion, subscribe } from '@/services/db';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export function useDbVersion() {
-  return useSyncExternalStore(subscribe, getVersion, getVersion);
-}
-
-/**
- * Runs an async service call and re-runs it when `deps` change (showing loading) or when the
- * shared mock store changes (silent refresh, keeps current data on screen).
- */
+/** Run a request for the current dependency key and discard/cancel stale responses. */
 export function useAsync(fn, deps) {
-  const version = useDbVersion();
-  const [state, setState] = useState({
-    data: undefined,
-    loading: true,
-    error: null,
-  });
-  const [nonce, setNonce] = useState(0);
   const key = JSON.stringify(deps);
-  const lastKey = useRef(null);
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState({ key: null, nonce: -1, data: undefined, error: null });
   const fnRef = useRef(fn);
   fnRef.current = fn;
 
   useEffect(() => {
-    let alive = true;
-    const changed = lastKey.current !== key;
-    lastKey.current = key;
-    if (changed) setState((s) => ({ ...s, loading: true, error: null }));
-    fnRef.current().then(
-      (data) => alive && setState({ data, loading: false, error: null }),
-      (error) => alive && setState((s) => ({ data: changed ? undefined : s.data, loading: false, error })),
+    const controller = new AbortController();
+    Promise.resolve().then(() => fnRef.current(controller.signal)).then(
+      (data) => { if (!controller.signal.aborted) setState({ key, nonce, data, error: null }); },
+      (error) => { if (!controller.signal.aborted) setState({ key, nonce, data: undefined, error }); },
     );
-    return () => {
-      alive = false;
-    };
-  }, [key, version, nonce]);
+    return () => controller.abort();
+  }, [key, nonce]);
 
-  const reload = useCallback(() => {
-    lastKey.current = null;
-    setNonce((n) => n + 1);
-  }, []);
-
-  return { ...state, reload };
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const loading = state.key !== key || state.nonce !== nonce;
+  return { data: loading ? undefined : state.data, error: loading ? null : state.error, loading, reload };
 }
 
 export function useDebounce(value, ms = 300) {

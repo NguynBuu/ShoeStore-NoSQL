@@ -18,7 +18,7 @@ export function rangeFromPreset(id) {
   const from = new Date(Date.now() - (p.days - 1) * 86_400_000);
   return { from: toDateInput(from), to: toDateInput(to) };
 }
-export default function DateRangeFilter({ preset, from, to, onChange, presets = true }) {
+export default function DateRangeFilter({ preset, from, to, onChange, presets = true, allowAll = true }) {
   const custom = !presets || preset === 'custom';
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +34,7 @@ export default function DateRangeFilter({ preset, from, to, onChange, presets = 
               onChange({ preset: id, ...(id === 'custom' ? { from, to } : rangeFromPreset(id)) });
             }}
           >
-            {RANGE_PRESETS.map((p) => (
+            {RANGE_PRESETS.filter((p) => allowAll || p.id !== 'all').map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>

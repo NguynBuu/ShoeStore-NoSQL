@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { AlertCircle, CheckCircle2, Lock, Mail, UserRoundCheck } from 'lucide-react';
-import { DEMO_ACCOUNTS } from '@/data/seed';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useDocumentTitle } from '@/hooks/useAsync';
-import { ApiError } from '@/services/http';
+import { PageLoader } from '@/components/ui/States';
 import { validateEmail } from '@/utils/validation';
 import Button from '@/components/ui/Button';
 import { PasswordField, TextField } from '@/components/ui/Field';
@@ -13,14 +12,31 @@ import Logo from '@/components/layout/Logo';
 import AuthShell from './AuthShell';
 
 function safeRedirect(raw, role) {
-  const r = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
-  if (role === 'ADMIN') return r?.startsWith('/admin') ? r : '/admin';
-  return r && !r.startsWith('/admin') ? r : '/';
+  let r = null;
+  let pathname = '';
+  if (raw?.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) {
+    try {
+      const url = new URL(raw, window.location.origin);
+      if (url.origin === window.location.origin) {
+        pathname = url.pathname;
+        r = url.pathname + url.search + url.hash;
+      }
+    } catch { /* fall back to the role's default route */ }
+  }
+  const adminPath = pathname === '/admin' || pathname.startsWith('/admin/');
+  if (role === 'ADMIN') return adminPath ? r : '/admin';
+  return r && !adminPath && !['/login', '/register'].includes(pathname) ? r : '/';
 }
+
+const demoAccounts = [
+  { label: 'Khách hàng', email: import.meta.env.VITE_DEMO_CUSTOMER_EMAIL },
+  { label: 'Quản trị viên', email: import.meta.env.VITE_DEMO_ADMIN_EMAIL },
+  { label: 'Tài khoản khóa', email: import.meta.env.VITE_DEMO_LOCKED_EMAIL },
+].filter((account) => account.email);
 
 export default function LoginPage() {
   useDocumentTitle('Đăng nhập');
-  const { user, login } = useAuth();
+  const { user, login, loading: restoring, sessionError, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,6 +47,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const registered = params.get('registered') === '1';
 
+  if (restoring && !loading) return <PageLoader label="Đang xác minh phiên đăng nhập…" />;
   if (user && !loading) return <Navigate to={safeRedirect(params.get('redirect'), user.role)} replace />;
 
   const submit = async (e) => {
@@ -84,6 +101,7 @@ export default function LoginPage() {
           </span>
         </div>
       )}
+      {sessionError && !serverError && <p role="alert" className="mt-4 text-sm text-danger">{sessionError.message} <button type="button" onClick={logout} className="font-semibold underline">Xóa phiên cũ</button></p>}
 
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         <TextField
@@ -118,18 +136,18 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-8 rounded-card border border-dashed border-line bg-cream/60 p-4">
+      {demoAccounts.length > 0 && <div className="mt-8 rounded-card border border-dashed border-line bg-cream/60 p-4">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-          <UserRoundCheck size={16} className="text-primary" /> Tài khoản demo (chỉ dùng cho bản mẫu)
+          <UserRoundCheck size={16} className="text-primary" /> Tài khoản demo MongoDB
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          {DEMO_ACCOUNTS.map((a) => (
+          {demoAccounts.map((a) => (
             <button
               key={a.email}
               type="button"
               onClick={() => {
                 setEmail(a.email);
-                setPassword(a.password);
+                setPassword('');
                 setErrors({});
                 setServerError(null);
               }}
@@ -140,8 +158,8 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
-        <p className="mt-2.5 text-[11px] leading-snug text-muted">Xác thực ở bản mẫu chỉ mang tính minh họa. Bảo mật thực tế (BCrypt, JWT) do backend Spring Boot đảm nhiệm.</p>
-      </div>
+        <p className="mt-2.5 text-[11px] leading-snug text-muted">Chọn tài khoản và nhập mật khẩu seed được cung cấp cho môi trường demo.</p>
+      </div>}
     </AuthShell>
   );
 }

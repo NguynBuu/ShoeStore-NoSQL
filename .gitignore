@@ -5,6 +5,8 @@
 .env
 .env.*
 !.env.example
+/.env.stripe.local
+!/.env.stripe.example
 *.local
 *.log
 *.tmp

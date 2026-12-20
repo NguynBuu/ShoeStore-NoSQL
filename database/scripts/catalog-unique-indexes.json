@@ -1,0 +1,88 @@
+[
+  {
+    "createIndexes": "users",
+    "indexes": [
+      {
+        "key": {
+          "email": 1
+        },
+        "name": "uq_users_email",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 2
+        }
+      }
+    ]
+  },
+  {
+    "createIndexes": "products",
+    "indexes": [
+      {
+        "key": {
+          "variants.sku": 1
+        },
+        "name": "uq_products_variant_sku",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 2
+        }
+      }
+    ]
+  },
+  {
+    "createIndexes": "categories",
+    "indexes": [
+      {
+        "key": {
+          "name": 1
+        },
+        "name": "uq_categories_name",
+        "unique": true,
+        "collation": {
+          "locale": "en",
+          "strength": 1
+        }
+      }
+    ]
+  },
+  {
+    "createIndexes": "carts",
+    "indexes": [
+      {
+        "key": {
+          "userId": 1
+        },
+        "name": "uq_carts_user_id",
+        "unique": true
+      }
+    ]
+  },
+  {
+    "createIndexes": "orders",
+    "indexes": [
+      {
+        "key": { "orderCode": 1 },
+        "name": "uq_orders_order_code",
+        "unique": true
+      },
+      {
+        "key": { "userId": 1, "idempotencyKey": 1 },
+        "name": "uq_orders_user_idempotency_key",
+        "unique": true,
+        "partialFilterExpression": { "idempotencyKey": { "$type": "string" } }
+      }
+    ]
+  },
+  {
+    "createIndexes": "reviews",
+    "indexes": [
+      {
+        "key": { "userId": 1, "productId": 1, "orderId": 1 },
+        "name": "uq_reviews_user_product_order",
+        "unique": true
+      }
+    ]
+  }
+]

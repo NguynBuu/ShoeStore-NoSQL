@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { GENDER_LABEL, PRICE_RANGES } from '@/constants';
 import { cn, formatVND } from '@/utils/format';
@@ -25,6 +25,7 @@ function toggle(list, v) {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 export default function ProductFilters({ value, onChange, onReset, facets, categories, activeCount }) {
+  const priceGroup = useId();
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [min, setMin] = useState(value.minPrice?.toString() ?? '');
   const [max, setMax] = useState(value.maxPrice?.toString() ?? '');
@@ -36,12 +37,12 @@ export default function ProductFilters({ value, onChange, onReset, facets, categ
 
   const brands = facets?.brands ?? [];
   const visibleBrands = showAllBrands ? brands : brands.slice(0, 6);
-  const activePreset = PRICE_RANGES.find((r) => r.min === (value.minPrice ?? undefined) && r.max === value.maxPrice);
+  const activePreset = PRICE_RANGES.find((r) => (r.min || 0) === (value.minPrice ?? 0) && r.max === value.maxPrice);
 
   const applyPrice = () => {
     const lo = min ? Number(min) : undefined;
     const hi = max ? Number(max) : undefined;
-    if ((lo != null && (Number.isNaN(lo) || lo < 0)) || (hi != null && (Number.isNaN(hi) || hi < 0))) return setPriceError('Giá không hợp lệ');
+    if ((lo != null && (!Number.isSafeInteger(lo) || lo < 0)) || (hi != null && (!Number.isSafeInteger(hi) || hi < 0))) return setPriceError('Giá không hợp lệ');
     if (lo != null && hi != null && lo > hi) return setPriceError('Giá tối thiểu phải nhỏ hơn giá tối đa');
     setPriceError('');
     onChange({ minPrice: lo, maxPrice: hi });
@@ -96,7 +97,7 @@ export default function ProductFilters({ value, onChange, onReset, facets, categ
 
       <Section title="Giới tính" badge={value.genders.length}>
         <div className="flex flex-wrap gap-2">
-          {(facets?.genders ?? ['MALE', 'FEMALE', 'UNISEX']).map((g) => {
+          {(facets?.genders ?? []).map((g) => {
             const on = value.genders.includes(g);
             return (
               <button
@@ -160,7 +161,7 @@ export default function ProductFilters({ value, onChange, onReset, facets, categ
               <label key={r.id} className="flex cursor-pointer items-center gap-2.5 py-1 text-sm">
                 <input
                   type="radio"
-                  name="price-range"
+                  name={priceGroup}
                   className="h-4 w-4 accent-primary"
                   checked={on}
                   onChange={() => onChange({ minPrice: r.min || undefined, maxPrice: r.max })}

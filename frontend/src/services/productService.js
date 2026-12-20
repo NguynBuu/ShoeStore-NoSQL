@@ -1,332 +1,142 @@
 import { LOW_STOCK_THRESHOLD } from '@/constants';
-import { normalize } from '@/utils/format';
-import { commit, store } from './db';
-import { ApiError, nowIso, paginate, request } from './http';
-import { objectId } from './ids';
-import { requireUser } from './session';
-import { activeVariants, categoryName, isCategoryActive, isPublic, ratingSummary, soldMap, toCard, totalStock } from './catalog';
-/** Size, colour and stock filters must be satisfied by the SAME active variant. */
-function matchesVariant(p, q) {
-  if (!q.sizes?.length && !q.colors?.length && !q.inStock) return true;
-  return activeVariants(p).some(
-    (v) =>
-      (!q.sizes?.length || q.sizes.includes(v.size)) &&
-      (!q.colors?.length || q.colors.includes(v.color)) &&
-      (!q.inStock || v.stock > 0),
-  );
-}
-
-function filterPublic(q) {
-  const text = normalize(q.q ?? '');
-  return store.db.products.filter(
-    (p) =>
-      isPublic(p) &&
-      (!q.categoryId || p.categoryId === q.categoryId) &&
-      (!q.categories?.length || q.categories.includes(p.categoryId)) &&
-      (!q.brands?.length || q.brands.includes(p.brand)) &&
-      (!q.genders?.length || q.genders.includes(p.gender)) &&
-      (q.minPrice == null || p.price >= q.minPrice) &&
-      (q.maxPrice == null || p.price <= q.maxPrice) &&
-      (!text ||
-        normalize(p.name).includes(text) ||
-        normalize(p.brand).includes(text) ||
-        normalize(categoryName(p.categoryId)).includes(text)) &&
-      matchesVariant(p, q),
-  );
-}
-
-function sortProducts(list, sort = 'newest') {
-  return [...list].sort((a, b) => {
-    if (sort === 'price-asc') return a.price - b.price;
-    if (sort === 'price-desc') return b.price - a.price;
-    return b.createdAt.localeCompare(a.createdAt);
-  });
-}
-
-export function validateProductPayload(data, id, checkGlobalSku = true) {
-  const e = {};
-  if (!data.name.trim()) e.name = 'Vui lòng nhập tên sản phẩm';
-  else if (data.name.trim().length > 120) e.name = 'Tên sản phẩm tối đa 120 ký tự';
-  if (!data.categoryId) e.categoryId = 'Vui lòng chọn danh mục';
-  if (!data.brand.trim()) e.brand = 'Vui lòng nhập thương hiệu';
-  if (!data.gender) e.gender = 'Vui lòng chọn giới tính';
-  if (!Number.isFinite(data.price) || data.price <= 0) e.price = 'Giá bán phải lớn hơn 0';
-  if (!data.description.trim()) e.description = 'Vui lòng nhập mô tả sản phẩm';
-  if (!data.images.length) e.images = 'Vui lòng thêm ít nhất một hình ảnh';
-
-  const otherSkus = checkGlobalSku
-    ? new Set(store.db.products.filter((p) => p._id !== id).flatMap((p) => p.variants.map((v) => v.sku.toUpperCase())))
-    : new Set();
-  const seenSku = new Set();
-  const seenCombo = new Set();
-  data.variants.forEach((v, i) => {
-    const sku = v.sku.trim().toUpperCase();
-    if (!sku) e[`variants.${i}.sku`] = 'Nhập SKU';
-    else if (seenSku.has(sku)) e[`variants.${i}.sku`] = 'SKU bị trùng';
-    else if (otherSkus.has(sku)) e[`variants.${i}.sku`] = 'SKU đã dùng ở sản phẩm khác';
-    seenSku.add(sku);
-    if (!v.size) e[`variants.${i}.size`] = 'Chọn size';
-    if (!v.color.trim()) e[`variants.${i}.color`] = 'Nhập màu';
-    if (v.size && v.color.trim()) {
-      const combo = `${v.size}-${normalize(v.color)}`;
-      if (seenCombo.has(combo)) e[`variants.${i}.color`] = 'Trùng size và màu';
-      seenCombo.add(combo);
-    }
-    if (!Number.isInteger(v.stock) || v.stock < 0) e[`variants.${i}.stock`] = 'Số nguyên ≥ 0';
-  });
-  if (!data.variants.length) e.variants = 'Vui lòng thêm ít nhất một biến thể';
-  else if (data.status === 'ACTIVE' && !data.variants.some((v) => v.status === 'ACTIVE')) {
-    e.variants = 'Sản phẩm đang bán cần ít nhất một biến thể hoạt động';
-  }
-  return e;
-}
-const availabilityOf = (stock) =>
-  stock <= 0 ? 'out' : stock <= LOW_STOCK_THRESHOLD ? 'low' : 'in';
+import { adminAll, adminList, adminRequest } from './adminApi';
+import { apiQuery, apiRequest } from './apiClient';
 
 export const productService = {
-  /** GET /api/products */
-  list(q) {
-    return request(() => {
-      const sold = soldMap();
-      const cards = filterPublic(q).map((p) => toCard(p, sold));
-      return paginate(sortProducts(cards, q.sort), q.page, q.size ?? 9);
-    }, 320);
+  list(query = {}, signal) {
+    return apiRequest(apiQuery('/products', { ...query, sort: query.sort ?? 'newest', page: query.page ?? 1, size: query.size ?? 9 }), { signal });
   },
-
-  /** GET /api/products/facets — values available for filters. */
-  facets(categoryId) {
-    return request(() => {
-      const list = store.db.products.filter((p) => isPublic(p) && (!categoryId || p.categoryId === categoryId));
-      const brandCount = new Map();
-      list.forEach((p) => brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1));
-      const variants = list.flatMap(activeVariants);
-      return {
-        brands: [...brandCount.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name)),
-        sizes: [...new Set(variants.map((v) => v.size))].sort((a, b) => a - b),
-        colors: [...new Set(variants.map((v) => v.color))].sort((a, b) => a.localeCompare(b)),
-        genders: ['MALE', 'FEMALE', 'UNISEX'].filter((g) => list.some((p) => p.gender === g)),
-      };
-    }, 160);
+  filterOptions(signal) {
+    return apiRequest('/products/filter-options', { signal });
   },
-
-  /** GET /api/products/{id} */
-  detail(id) {
-    return request(() => {
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p || p.status === 'DELETED') throw new ApiError('NOT_FOUND', 'Sản phẩm không tồn tại.');
-      if (p.status !== 'ACTIVE' || !isCategoryActive(p.categoryId)) {
-        throw new ApiError('PRODUCT_UNAVAILABLE', 'Sản phẩm này hiện đã ngừng kinh doanh.');
-      }
-      const category = store.db.categories.find((c) => c._id === p.categoryId);
-      return { product: p, category, rating: ratingSummary(p._id), sold: soldMap().get(p._id) ?? 0 };
-    });
+  facets(categoryId, signal) {
+    return apiRequest(apiQuery('/products/facets', { categoryId }), { signal });
   },
-
-  related(id, limit = 4) {
-    return request(() => {
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p) return [];
-      const sold = soldMap();
-      const pool = store.db.products.filter((x) => x._id !== id && isPublic(x));
-      const same = pool.filter((x) => x.categoryId === p.categoryId);
-      const rest = pool.filter((x) => x.categoryId !== p.categoryId && x.gender === p.gender);
-      return [...same, ...rest].slice(0, limit).map((x) => toCard(x, sold));
-    }, 200);
+  detail(id, signal) {
+    return apiRequest('/products/' + encodeURIComponent(id), { signal });
   },
-
-  /** GET /api/home */
-  home() {
-    return request(() => {
-      const sold = soldMap();
-      const cards = store.db.products.filter(isPublic).map((p) => toCard(p, sold));
-      const featured = [...cards]
-        .filter((c) => c.reviewCount > 0 && c.inStock)
-        .sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount)
-        .slice(0, 4);
-      const newArrivals = sortProducts(cards, 'newest').slice(0, 4);
-      const bestSellers = [...cards].sort((a, b) => b.sold - a.sold).slice(0, 4);
-      return { featured, newArrivals, bestSellers };
-    }, 300);
+  related(id, limit = 4, signal) {
+    return apiRequest(apiQuery('/products/' + encodeURIComponent(id) + '/related', { limit }), { signal });
   },
-
-  // ---------- Admin ----------
-
-  /** GET /api/admin/products */
-  adminList(q) {
-    return request(() => {
-      requireUser('ADMIN');
-      const text = normalize(q.q ?? '');
-      const live = store.db.products.filter((p) => p.status !== 'DELETED');
-      const summary = {
-        total: live.length,
-        active: live.filter((p) => p.status === 'ACTIVE').length,
-        inactive: live.filter((p) => p.status === 'INACTIVE').length,
-        lowStock: live.filter((p) => activeVariants(p).some((v) => v.stock > 0 && v.stock <= LOW_STOCK_THRESHOLD)).length,
-        outOfStock: live.filter((p) => totalStock(p) === 0).length,
-        deleted: store.db.products.length - live.length,
-      };
-      const ordered = new Set(store.db.orders.flatMap((o) => o.items.map((i) => i.productId)));
-      const rows = store.db.products
-        .filter(
-          (p) =>
-            (q.status ? p.status === q.status : p.status !== 'DELETED') &&
-            (!q.categoryId || p.categoryId === q.categoryId) &&
-            (!q.brand || p.brand === q.brand) &&
-            (!text || normalize(p.name).includes(text) || p.variants.some((v) => normalize(v.sku).includes(text))),
-        )
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((p) => ({
-          _id: p._id,
-          name: p.name,
-          image: p.images[0] ?? '',
-          brand: p.brand,
-          categoryId: p.categoryId,
-          categoryName: categoryName(p.categoryId),
-          price: p.price,
-          variantCount: p.variants.length,
-          totalStock: totalStock(p),
-          lowStock: activeVariants(p).some((v) => v.stock > 0 && v.stock <= LOW_STOCK_THRESHOLD),
-          status: p.status,
-          hasOrders: ordered.has(p._id),
-        }));
-      return { page: paginate(rows, q.page, q.size ?? 8), summary };
-    });
+  home(signal) {
+    return apiRequest('/home', { signal });
   },
-
-  adminGet(id) {
-    return request(() => {
-      requireUser('ADMIN');
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p) throw new ApiError('NOT_FOUND', 'Không tìm thấy sản phẩm.');
-      return { product: p, categoryName: categoryName(p.categoryId), rating: ratingSummary(p._id), sold: soldMap().get(p._id) ?? 0 };
-    }, 200);
+  newArrivals(limit = 4, signal) {
+    return apiRequest(apiQuery('/products/new-arrivals', { limit }), { signal });
   },
-
-  brands() {
-    return request(() => [...new Set(store.db.products.map((p) => p.brand))].sort((a, b) => a.localeCompare(b)), 120);
+  featured(limit = 4, signal) {
+    return apiRequest(apiQuery('/products/featured', { limit }), { signal });
   },
-
-  /** POST /api/admin/products  |  PUT /api/admin/products/{id} */
-  save(payload, id) {
-    return request(() => {
-      requireUser('ADMIN');
-      const errors = validateProductPayload(payload, id);
-      if (Object.keys(errors).length) throw new ApiError('VALIDATION_ERROR', 'Vui lòng kiểm tra lại các trường được đánh dấu.', errors);
-      const variants = payload.variants.map((v) => ({ ...v, sku: v.sku.trim().toUpperCase(), color: v.color.trim() }));
-      const clean = { ...payload, name: payload.name.trim(), brand: payload.brand.trim(), description: payload.description.trim(), variants };
-      const now = nowIso();
-      if (id) {
-        const p = store.db.products.find((x) => x._id === id);
-        if (!p) throw new ApiError('NOT_FOUND', 'Không tìm thấy sản phẩm.');
-        Object.assign(p, clean, { updatedAt: now });
-        commit();
-        return p;
-      }
-      const doc = { _id: objectId(), ...clean, createdAt: now, updatedAt: now };
-      store.db.products.push(doc);
-      commit();
-      return doc;
-    }, 500);
+  bestSellers(limit = 4, signal) {
+    return apiRequest(apiQuery('/products/best-sellers', { limit }), { signal });
   },
-
+  async adminList(query, signal) {
+    const page = await adminList('/products', { size: 8, ...query }, signal);
+    return { page: { ...page, content: page.content.map(productRow) } };
+  },
+  async adminOptions(signal) {
+    const products = (await adminAll('/products', {}, signal)).map(productRow);
+    return {
+      brands: [...new Set(products.map((p) => p.brand))].sort((a, b) => a.localeCompare(b)),
+      summary: {
+        total: products.length,
+        active: products.filter((p) => p.status === 'ACTIVE').length,
+        inactive: products.filter((p) => p.status === 'INACTIVE').length,
+        lowStock: products.filter((p) => p.lowStock).length,
+        outOfStock: products.filter((p) => p.totalStock === 0).length,
+      },
+    };
+  },
+  async brands(signal) {
+    return (await this.adminOptions(signal)).brands;
+  },
+  async adminGet(id, signal) {
+    const product = await adminRequest('/products/' + encodeURIComponent(id), { signal });
+    return { product, categoryName: product.categoryName };
+  },
+  save(body, id) {
+    return adminRequest('/products' + (id ? '/' + encodeURIComponent(id) : ''), { method: id ? 'PUT' : 'POST', body });
+  },
   setStatus(id, status) {
-    return request(() => {
-      requireUser('ADMIN');
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p) throw new ApiError('NOT_FOUND', 'Không tìm thấy sản phẩm.');
-      if (status === 'ACTIVE' && !activeVariants(p).length) {
-        throw new ApiError('NO_ACTIVE_VARIANT', 'Sản phẩm cần ít nhất một biến thể hoạt động để mở bán.');
-      }
-      p.status = status;
-      p.updatedAt = nowIso();
-      commit();
-      return p;
-    });
+    return adminRequest('/products/' + encodeURIComponent(id) + '/status', { method: 'PATCH', body: { status } });
   },
-
-  /** Soft delete keeps the document so historical orders stay intact. */
-  softDelete(id) {
-    return request(() => {
-      requireUser('ADMIN');
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p) throw new ApiError('NOT_FOUND', 'Không tìm thấy sản phẩm.');
-      p.status = 'DELETED';
-      p.updatedAt = nowIso();
-      commit();
-      return p;
-    });
+  async inventory({ filter, ...query }, signal) {
+    const selection = {
+      all: {},
+      in: { status: 'ACTIVE', availability: 'IN_STOCK' },
+      low: { status: 'ACTIVE', availability: 'LOW_STOCK' },
+      out: { status: 'ACTIVE', availability: 'OUT_OF_STOCK' },
+      inactive: { status: 'INACTIVE' },
+    }[filter] ?? {};
+    const page = await adminList('/inventory', { size: 10, ...query, ...selection }, signal);
+    return { page };
   },
-
-  restore(id) {
-    return request(() => {
-      requireUser('ADMIN');
-      const p = store.db.products.find((x) => x._id === id);
-      if (!p) throw new ApiError('NOT_FOUND', 'Không tìm thấy sản phẩm.');
-      p.status = 'INACTIVE';
-      p.updatedAt = nowIso();
-      commit();
-      return p;
-    });
+  async inventorySummary(query, signal) {
+    const rows = await adminAll('/inventory', query, signal);
+    const active = rows.filter((v) => v.status === 'ACTIVE');
+    return {
+      counts: {
+        all: rows.length,
+        in: active.filter((v) => v.availability === 'IN_STOCK').length,
+        low: active.filter((v) => v.availability === 'LOW_STOCK').length,
+        out: active.filter((v) => v.availability === 'OUT_OF_STOCK').length,
+        inactive: rows.length - active.length,
+      },
+      totalUnits: active.filter((v) => v.productStatus === 'ACTIVE').reduce((sum, v) => sum + v.stock, 0),
+    };
   },
-
-  /** GET /api/admin/inventory — variant-level rows. */
-  inventory(q) {
-    return request(() => {
-      requireUser('ADMIN');
-      const text = normalize(q.q ?? '');
-      const all = store.db.products
-        .filter((p) => p.status !== 'DELETED')
-        .flatMap((p) =>
-          p.variants.map((v) => ({
-            productId: p._id,
-            productName: p.name,
-            productStatus: p.status,
-            image: p.images[0] ?? '',
-            categoryName: categoryName(p.categoryId),
-            sku: v.sku,
-            size: v.size,
-            color: v.color,
-            stock: v.stock,
-            status: v.status,
-            availability: availabilityOf(v.stock),
-          })),
-        );
-      const scoped = all.filter(
-        (r) =>
-          (!q.productId || r.productId === q.productId) &&
-          (!q.categoryId || store.db.products.find((p) => p._id === r.productId)?.categoryId === q.categoryId) &&
-          (!text || normalize(r.productName).includes(text) || normalize(r.sku).includes(text)),
-      );
-      const test = (r, f) =>
-        f === 'all' ||
-        (f === 'inactive' ? r.status === 'INACTIVE' : r.status === 'ACTIVE' && (f === 'in' ? r.stock > 0 : r.availability === f));
-      const counts = {
-        all: scoped.length,
-        in: scoped.filter((r) => test(r, 'in')).length,
-        low: scoped.filter((r) => test(r, 'low')).length,
-        out: scoped.filter((r) => test(r, 'out')).length,
-        inactive: scoped.filter((r) => test(r, 'inactive')).length,
-      };
-      const rows = scoped.filter((r) => test(r, q.filter ?? 'all')).sort((a, b) => a.stock - b.stock || a.productName.localeCompare(b.productName));
-      return { page: paginate(rows, q.page, q.size ?? 10), counts, totalUnits: scoped.reduce((s, r) => s + (r.status === 'ACTIVE' ? r.stock : 0), 0) };
-    });
-  },
-
-  /** PATCH /api/admin/products/{id}/variants/{sku} */
-  updateVariant(productId, sku, data) {
-    return request(() => {
-      requireUser('ADMIN');
-      if (!Number.isInteger(data.stock) || data.stock < 0) {
-        throw new ApiError('VALIDATION_ERROR', 'Tồn kho phải là số nguyên không âm.', { stock: 'Tồn kho phải là số nguyên không âm' });
-      }
-      const p = store.db.products.find((x) => x._id === productId);
-      const v = p?.variants.find((x) => x.sku === sku);
-      if (!p || !v) throw new ApiError('NOT_FOUND', 'Không tìm thấy biến thể.');
-      v.stock = data.stock;
-      v.status = data.status;
-      p.updatedAt = nowIso();
-      commit();
-      return v;
+  updateStock(productId, sku, stock, expectedStock) {
+    return adminRequest('/products/' + encodeURIComponent(productId) + '/variants/' + encodeURIComponent(sku) + '/stock', {
+      method: 'PATCH', body: { stock, expectedStock },
     });
   },
 };
+
+function productRow(product) {
+  const active = product.variants.filter((v) => v.status === 'ACTIVE');
+  return {
+    ...product,
+    image: product.images?.[0],
+    variantCount: product.variants.length,
+    totalStock: active.reduce((sum, v) => sum + v.stock, 0),
+    lowStock: active.some((v) => v.stock > 0 && v.stock <= LOW_STOCK_THRESHOLD),
+  };
+}
+
+export function validProductImage(value) {
+  if (value.length > 2048 || /[\\\s]/.test(value)) return false;
+  if (value.startsWith('/uploads/')) return /^\/uploads\/products\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(jpe?g|png|webp)$/i.test(value) && !value.includes('..');
+  try {
+    const url = new URL(value, 'http://localhost');
+    if (value.startsWith('/images/')) return !decodeURIComponent(value.split(/[?#]/)[0]).split('/').includes('..');
+    return /^https?:\/\//i.test(value) && !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function validateProductPayload(p) {
+  const errors = {};
+  if (!p.name.trim() || p.name.length > 120) errors.name = 'Nhập tên sản phẩm (tối đa 120 ký tự).';
+  if (!p.brand.trim() || p.brand.length > 80) errors.brand = 'Nhập thương hiệu (tối đa 80 ký tự).';
+  if (!p.categoryId) errors.categoryId = 'Vui lòng chọn danh mục.';
+  if (!p.gender) errors.gender = 'Vui lòng chọn giới tính.';
+  if (!Number.isSafeInteger(p.price) || p.price <= 0) errors.price = 'Giá bán phải là số nguyên dương hợp lệ.';
+  if (p.description.length > 5000) errors.description = 'Mô tả tối đa 5000 ký tự.';
+  if (p.images.length > 24 || p.images.some((image) => !validProductImage(image))) errors.images = 'Tối đa 24 ảnh, sử dụng đường dẫn ảnh hợp lệ.';
+  if (!p.variants.length || p.variants.length > 300) errors.variants = 'Cần từ 1 đến 300 biến thể.';
+  else if (p.status === 'ACTIVE' && !p.variants.some((v) => v.status === 'ACTIVE')) errors.variants = 'Sản phẩm đang bán cần biến thể hoạt động.';
+  const skus = new Set();
+  const pairs = new Set();
+  p.variants.forEach((v, i) => {
+    const prefix = 'variants.' + i + '.';
+    if (!v.sku || v.sku.length > 80 || skus.has(v.sku)) errors[prefix + 'sku'] = 'SKU bắt buộc, tối đa 80 ký tự và duy nhất.';
+    if (!(v.size >= 35 && v.size <= 46)) errors[prefix + 'size'] = 'Size từ 35 đến 46.';
+    const pair = v.size + '|' + v.color.toLocaleLowerCase('vi');
+    if (!v.color || v.color.length > 60 || pairs.has(pair)) errors[prefix + 'color'] = 'Màu bắt buộc, tối đa 60 ký tự, cặp size – màu duy nhất.';
+    if (!Number.isInteger(v.stock) || v.stock < 0 || v.stock > 2147483647) errors[prefix + 'stock'] = 'Tồn kho phải là số nguyên không âm hợp lệ.';
+    skus.add(v.sku);
+    pairs.add(pair);
+  });
+  return errors;
+}
