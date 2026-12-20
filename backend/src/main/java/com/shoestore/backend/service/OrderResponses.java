@@ -6,6 +6,7 @@ import com.shoestore.backend.dto.response.OrderDetailResponse;
 import com.shoestore.backend.dto.response.OrderItemResponse;
 import com.shoestore.backend.dto.response.OrderResponse;
 import com.shoestore.backend.dto.response.OrderReviewState;
+import com.shoestore.backend.dto.response.PaymentResponse;
 import com.shoestore.backend.dto.response.ShippingAddressResponse;
 import java.util.Map;
 
@@ -14,6 +15,10 @@ final class OrderResponses {
 	}
 
 	static OrderResponse basic(Order order) {
+		return basic(order, null);
+	}
+
+	static OrderResponse basic(Order order, String checkoutUrl) {
 		var items = order.getItems().stream().map(item -> new OrderItemResponse(item.getProductId().toHexString(),
 				item.getSku(), item.getProductName(), item.getImage(), item.getSize(), item.getColor(),
 				item.getUnitPrice(), item.getQuantity(), item.getTotalPrice())).toList();
@@ -21,8 +26,17 @@ final class OrderResponses {
 		var shipping = new ShippingAddressResponse(address.getRecipientName(), address.getPhone(),
 				address.getAddress(), address.getProvince(), address.getNote());
 		return new OrderResponse(order.getId().toHexString(), order.getOrderCode(), items, shipping, order.getSubtotal(),
-				order.getShippingFee(), order.getTotalAmount(), order.getPaymentMethod(), order.getStatus(),
+				order.getShippingFee(), order.getTotalAmount(), order.getPaymentMethod(), payment(order, checkoutUrl), order.getStatus(),
 				order.getCreatedAt(), order.getUpdatedAt());
+	}
+
+	private static PaymentResponse payment(Order order, String checkoutUrl) {
+		var payment = OrderPayments.effective(order);
+		if (payment == null) return null;
+		return new PaymentResponse(payment.getStatus(), payment.getAmount(), payment.getCurrency(),
+				payment.getCheckoutSessionId(), payment.getPaymentIntentId(), payment.getRefundId(),
+				payment.getRefundAttempt(), payment.getRefundProviderStatus(),
+				payment.getExpiresAt(), payment.getPaidAt(), payment.getRefundedAt(), checkoutUrl);
 	}
 
 	static OrderDetailResponse detail(Order order) {

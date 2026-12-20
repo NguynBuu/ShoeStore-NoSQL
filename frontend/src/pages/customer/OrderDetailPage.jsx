@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ArrowLeft, Banknote, CircleAlert, MapPin, PencilLine, Star, StickyNote, Trash2, UserRound, XCircle } from 'lucide-react';
 import { CUSTOMER_CANCEL_REASONS } from '@/constants';
@@ -15,11 +15,16 @@ import { ConfirmDialog } from '@/components/ui/Modal';
 import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 import OrderTimeline from '@/components/order/OrderTimeline';
 import ReviewFormModal from '@/components/product/ReviewFormModal';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { awaitingPayment, canAdvanceOrder, isStripe, paymentStatus, readStripeResume, saveStripeResume, stripeCheckoutUrl } from '@/utils/payment';
+import { useAuth } from '@/context/AuthContext';
 
 export default function OrderDetailPage() {
   const { id = '' } = useParams();
   const location = useLocation();
   const toast = useToast();
+  const { user } = useAuth();
+  const resumeLock = useRef(false);
   const { data, loading, error, reload } = useAsync((signal) => orderService.getMine(id, signal), [id]);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -29,8 +34,17 @@ export default function OrderDetailPage() {
   useDocumentTitle(data ? `Đơn hàng ${data.order.orderCode}` : 'Chi tiết đơn hàng');
 
   useEffect(() => {
+    const restore = (event) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
+  useEffect(() => {
     if (data && location.hash === '#review') document.getElementById('order-items')?.scrollIntoView({ behavior: 'smooth' });
   }, [data, location.hash]);
+  useEffect(() => {
+    if (data && isStripe(data.order) && !awaitingPayment(data.order)) saveStripeResume(user._id, id, null);
+  }, [data, user._id, id]);
 
   if (loading && !data) return <PageLoader />;
   if (error && ![400, 404].includes(error.status)) return <ErrorState message={error.message} onRetry={reload} />;
@@ -44,6 +58,31 @@ export default function OrderDetailPage() {
   const { order: o, reviews } = data;
   const a = o.shippingAddress;
   const seen = new Set();
+  const resumePayload = awaitingPayment(o) ? readStripeResume(user._id, id) : null;
+  const resumePayment = async () => {
+    if (!resumePayload || resumeLock.current || busy) return;
+    resumeLock.current = true;
+    setBusy(true);
+    let redirecting = false;
+    try {
+      const result = await orderService.checkout(resumePayload);
+      if (result._id !== id) throw new Error('Mã đơn hàng không khớp.');
+      const url = stripeCheckoutUrl(result);
+      if (url) {
+        window.location.assign(url);
+        redirecting = true;
+      }
+      else toast.warning('Vui lòng kiểm tra trạng thái thanh toán mới nhất');
+    } catch (e) {
+      toast.error('Không thể tiếp tục thanh toán', e.message);
+    } finally {
+      if (!redirecting) {
+        resumeLock.current = false;
+        setBusy(false);
+        reload();
+      }
+    }
+  };
 
   const confirmReceived = async () => {
     setBusy(true);
@@ -108,11 +147,11 @@ export default function OrderDetailPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge type="order" value={o.status} />
-            {o.status === 'SHIPPING' && (
+            {o.status === 'SHIPPING' && canAdvanceOrder(o) && (
               <Button size="sm" onClick={() => setReceiveOpen(true)} disabled={busy}>Đã nhận được hàng</Button>
             )}
             {o.status === 'PENDING' && (
-              <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelOpen(true)}>
+              <Button size="sm" variant="danger-soft" icon={<XCircle size={15} />} onClick={() => setCancelOpen(true)} disabled={busy}>
                 Hủy đơn hàng
               </Button>
             )}
@@ -237,10 +276,13 @@ export default function OrderDetailPage() {
               <Banknote size={20} />
             </span>
             <div>
-              <p className="font-semibold">Thanh toán khi nhận hàng (COD)</p>
-              <p className="mt-0.5 text-muted">
+              <PaymentInfo order={o} />
+              {!isStripe(o) && <p className="mt-0.5 text-muted">
                 {o.status === 'COMPLETED' ? `Đã thanh toán ${formatVND(o.totalAmount)} khi nhận hàng` : o.status === 'CANCELLED' ? 'Không phát sinh thanh toán' : `Thanh toán ${formatVND(o.totalAmount)} khi nhận hàng`}
-              </p>
+              </p>}
+              {awaitingPayment(o) && <p className="mt-2 text-muted">{resumePayload ? 'Bạn có thể tiếp tục phiên thanh toán hoặc hủy đơn.' : 'Nếu không thể quay lại phiên thanh toán ban đầu, bạn có thể hủy đơn và đặt lại.'}</p>}
+              {resumePayload && <Button size="sm" className="mt-3" loading={busy} disabled={busy} onClick={resumePayment}>Tiếp tục thanh toán</Button>}
+              {(awaitingPayment(o) || paymentStatus(o) === 'REFUND_PENDING') && <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={reload}>Kiểm tra trạng thái</Button>}
             </div>
           </div>
         </div>
@@ -252,7 +294,7 @@ export default function OrderDetailPage() {
         onConfirm={confirmReceived}
         loading={busy}
         title="Xác nhận đã nhận được hàng?"
-        message="Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD."
+        message={isStripe(o) ? 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng.' : 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD.'}
         confirmLabel="Đã nhận được hàng"
       />
       <ConfirmDialog
@@ -262,7 +304,7 @@ export default function OrderDetailPage() {
         loading={busy}
         tone="danger"
         title={`Hủy đơn hàng ${o.orderCode}?`}
-        message="Sau khi hủy, sản phẩm sẽ được hoàn lại kho và bạn không thể khôi phục đơn hàng này."
+        message={isStripe(o) ? 'Sản phẩm sẽ được hoàn lại kho. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền thử nghiệm.' : 'Sau khi hủy, sản phẩm sẽ được hoàn lại kho và bạn không thể khôi phục đơn hàng này.'}
         confirmLabel="Hủy đơn hàng"
         cancelLabel="Giữ đơn hàng"
         reason={{ label: 'Lý do hủy đơn', presets: CUSTOMER_CANCEL_REASONS, required: true }}

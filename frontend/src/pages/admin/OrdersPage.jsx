@@ -10,7 +10,8 @@ import DataTable from '@/components/ui/DataTable';
 import SearchInput from '@/components/ui/SearchInput';
 import Pagination from '@/components/ui/Pagination';
 import Tabs from '@/components/ui/Tabs';
-import Badge, { StatusBadge } from '@/components/ui/Badge';
+import { StatusBadge } from '@/components/ui/Badge';
+import PaymentInfo from '@/components/order/PaymentInfo';
 import DateRangeFilter from '@/components/admin/DateRangeFilter';
 import OrderActions from '@/components/admin/OrderActions';
 export default function AdminOrdersPage() {
@@ -48,7 +49,7 @@ export default function AdminOrdersPage() {
     { key: 'date', header: 'Ngày đặt', render: (o) => <span className="text-[13px] whitespace-nowrap text-muted">{formatDateTime(o.createdAt)}</span> },
     { key: 'qty', header: 'SL', align: 'center', render: (o) => <span className="tabular-nums">{o.itemCount}</span> },
     { key: 'total', header: 'Tổng tiền', align: 'right', render: (o) => <span className="font-semibold whitespace-nowrap tabular-nums">{formatVND(o.totalAmount)}</span> },
-    { key: 'payment', header: 'Thanh toán', render: () => <Badge tone="beige" size="sm">COD</Badge> },
+    { key: 'payment', header: 'Thanh toán', render: (o) => <PaymentInfo order={o} compact /> },
     { key: 'status', header: 'Trạng thái', render: (o) => <StatusBadge type="order" value={o.status} /> },
     {
       key: 'actions',

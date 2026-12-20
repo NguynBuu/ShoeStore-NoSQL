@@ -4,6 +4,7 @@ import com.shoestore.backend.document.embedded.ShippingAddress;
 import com.shoestore.backend.dto.request.CheckoutRequest;
 import com.shoestore.backend.dto.request.ShippingAddressRequest;
 import com.shoestore.backend.exception.BadRequestException;
+import com.shoestore.backend.enums.PaymentMethod;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -14,7 +15,7 @@ import java.util.Map;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 
-record CheckoutConfirmation(ShippingAddress address, Map<LineKey, ConfirmedLine> lines, String fingerprint) {
+record CheckoutConfirmation(ShippingAddress address, Map<LineKey, ConfirmedLine> lines, PaymentMethod paymentMethod, String fingerprint) {
 	record LineKey(ObjectId productId, String sku) {
 		static LineKey of(ObjectId productId, String sku) {
 			return new LineKey(productId, CatalogRules.sku(sku));
@@ -34,7 +35,7 @@ record CheckoutConfirmation(ShippingAddress address, Map<LineKey, ConfirmedLine>
 				throw new BadRequestException("expectedItems", "Không được xác nhận trùng sản phẩm và SKU.");
 			}
 		}
-		return new CheckoutConfirmation(address, Map.copyOf(lines), fingerprint(address, lines));
+		return new CheckoutConfirmation(address, Map.copyOf(lines), request.paymentMethod(), fingerprint(address, lines, request.paymentMethod()));
 	}
 
 	private static ShippingAddress normalizeAddress(ShippingAddressRequest input) {
@@ -57,7 +58,7 @@ record CheckoutConfirmation(ShippingAddress address, Map<LineKey, ConfirmedLine>
 		return cleaned;
 	}
 
-	private static String fingerprint(ShippingAddress address, Map<LineKey, ConfirmedLine> lines) {
+	private static String fingerprint(ShippingAddress address, Map<LineKey, ConfirmedLine> lines, PaymentMethod method) {
 		Document shipping = new Document("recipientName", address.getRecipientName()).append("phone", address.getPhone())
 				.append("address", address.getAddress()).append("province", address.getProvince()).append("note", address.getNote());
 		var sorted = lines.entrySet().stream()
@@ -66,7 +67,10 @@ record CheckoutConfirmation(ShippingAddress address, Map<LineKey, ConfirmedLine>
 						.append("sku", entry.getKey().sku()).append("quantity", entry.getValue().quantity())
 						.append("unitPrice", entry.getValue().unitPrice()))
 				.toList();
-		String canonical = new Document("shippingAddress", shipping).append("expectedItems", sorted).toJson();
+		Document payload = new Document("shippingAddress", shipping).append("expectedItems", sorted);
+		// Preserve the existing COD fingerprint, including retries created before this change.
+		if (method != PaymentMethod.COD) payload.append("paymentMethod", method.name());
+		String canonical = payload.toJson();
 		try {
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
 					.digest(canonical.getBytes(StandardCharsets.UTF_8)));

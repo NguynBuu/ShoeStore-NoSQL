@@ -8,5 +8,5 @@ import java.util.List;
 
 public record OrderResponse(@JsonProperty("_id") String id, String orderCode, List<OrderItemResponse> items,
 		ShippingAddressResponse shippingAddress, long subtotal, long shippingFee, long totalAmount,
-		PaymentMethod paymentMethod, OrderStatus status, Instant createdAt, Instant updatedAt) {
+		PaymentMethod paymentMethod, PaymentResponse payment, OrderStatus status, Instant createdAt, Instant updatedAt) {
 }

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Banknote, CalendarDays, CircleAlert, Mail, MapPin, Phone, ReceiptText, StickyNote, UserRound } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, CircleAlert, Mail, MapPin, Phone, StickyNote, UserRound } from 'lucide-react';
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync';
 import { orderService } from '@/services/orderService';
 import { formatDateTime, formatVND, handleImageError, resolveImage } from '@/utils/format';
@@ -8,6 +8,9 @@ import ColorSwatch from '@/components/ui/ColorSwatch';
 import { EmptyState, ErrorState, PageLoader } from '@/components/ui/States';
 import OrderTimeline from '@/components/order/OrderTimeline';
 import OrderActions from '@/components/admin/OrderActions';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { awaitingPayment, paymentStatus } from '@/utils/payment';
+import Button from '@/components/ui/Button';
 
 export default function AdminOrderDetailPage() {
   const { id = '' } = useParams();
@@ -126,8 +129,8 @@ export default function AdminOrderDetailPage() {
             <div className="flex items-start gap-3 text-sm">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-primary"><Banknote size={20} /></span>
               <div>
-                <p className="font-semibold">COD – Thanh toán khi nhận hàng</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-muted"><ReceiptText size={14} /> {o.status === 'COMPLETED' ? 'Đã thu tiền' : o.status === 'CANCELLED' ? 'Không thu tiền' : 'Chưa thu tiền'}</p>
+                <PaymentInfo order={o} />
+                {(awaitingPayment(o) || paymentStatus(o) === 'REFUND_PENDING') && <Button size="sm" variant="outline" className="mt-3" onClick={reload}>Kiểm tra trạng thái</Button>}
               </div>
             </div>
           </section>

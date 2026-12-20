@@ -119,3 +119,58 @@ Khi dừng thủ công, nhấn Ctrl+C tại cửa sổ Frontend và Backend, sau
 | Maven/npm tải thư viện thất bại | Kiểm tra Internet và proxy, sau đó chạy lại. Nếu node_modules bị lỗi, chạy `npm.cmd ci` trong frontend. |
 
 MongoDB chính thức dùng cổng 27017. Website demo dùng replica set riêng cổng 27019 để checkout COD và hoàn tồn kho trong transaction. Xem thêm [README](README.md) và [môi trường demo](docs/local-development.md).
+
+## 5. Chạy Stripe Sandbox (tùy chọn)
+
+Mặc định website chạy COD. Stripe chỉ dành cho môi trường thử nghiệm được giảng viên hoặc quản trị viên cấp quyền. Dùng dữ liệu thanh toán thử nghiệm, không nhập thông tin thẻ thật.
+
+### Chuẩn bị cấu hình
+
+Tại thư mục gốc, tạo file local từ mẫu nếu chưa có:
+
+```powershell
+if (!(Test-Path .env.stripe.local)) {
+    Copy-Item .env.stripe.example .env.stripe.local
+}
+notepad .env.stripe.local
+```
+
+Nhờ người quản lý Sandbox được cấp quyền chuẩn bị khóa thử nghiệm và webhook local cùng môi trường Stripe. File có bốn trường, mỗi dòng một biến, không đặt trong dấu nháy.
+
+| Biến | Giá trị |
+| --- | --- |
+| STRIPE_ENABLED | `true` khi đã chuẩn bị đầy đủ, mặc định `false` |
+| STRIPE_SECRET_KEY | Khóa bí mật Sandbox có tiền tố `sk_test_` |
+| STRIPE_WEBHOOK_SECRET | Khóa ký webhook local có tiền tố `whsec_` |
+| STRIPE_RETURN_BASE_URL | `http://localhost:5173` |
+
+Người quản lý Sandbox có thể sử dụng Stripe CLI đã được cấp quyền trong đúng môi trường thử nghiệm để chuyển sự kiện webhook về máy local:
+
+```powershell
+stripe listen --all-snapshot --forward-to http://localhost:8080/api/payments/stripe/webhook
+```
+
+Giữ cửa sổ listener mở trong khi kiểm thử. Khóa ký phải tương ứng với listener đang chạy. Xem [hướng dẫn webhook local của Stripe](https://docs.stripe.com/webhooks#test-locally-without-a-registered-url).
+
+File `.env.stripe.local` được Git bỏ qua. Chỉ lưu các khóa trong file local tại thư mục gốc, không đưa vào frontend, log hoặc ảnh chụp. File mẫu không chứa secret.
+
+### Khởi động và kiểm thử thủ công
+
+Nếu demo đang chạy, dừng rồi khởi động lại để backend đọc cấu hình mới:
+
+```powershell
+.\stop-demo.ps1
+.\start-demo.ps1
+```
+
+Script thông báo Stripe Sandbox được bật hoặc tắt. Nếu thiếu file, cấu hình sai hoặc dùng khóa Live, Stripe sẽ bị tắt và COD vẫn khả dụng. Backend còn kiểm tra khóa thử nghiệm và tên database trước mọi yêu cầu tới Stripe. Thay đổi cấu hình cần khởi động lại backend.
+
+Trong buổi kiểm thử do người quản lý Sandbox được cấp quyền thực hiện, kiểm tra:
+
+- COD vẫn đặt hàng theo quy trình cũ khi Stripe bị tắt.
+- Với đơn thử nghiệm Stripe, sau khi backend xác minh thanh toán, trạng thái thanh toán là PAID và trạng thái đơn vẫn là PENDING.
+- Khi bỏ dở thanh toán, đơn chưa thanh toán có thể được tiếp tục hoặc hủy theo quy trình hiện có.
+- Khi hủy đơn Stripe đã thanh toán hợp lệ, kiểm tra REFUND_PENDING và REFUNDED sau đối soát.
+- Nếu chưa thấy cập nhật, dùng nút kiểm tra trạng thái trên chi tiết đơn; kiểm tra listener và log backend.
+
+Sau buổi thử nghiệm, xử lý các đơn thử nghiệm đang chờ thanh toán hoặc hoàn tiền trước khi đặt `STRIPE_ENABLED=false` và khởi động lại demo. Stop-demo chỉ quản lý các tiến trình do script tạo; dừng listener Stripe CLI bằng Ctrl+C tại cửa sổ riêng.

@@ -13,6 +13,8 @@ import Button, { LinkButton } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/Modal';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import PaymentInfo from '@/components/order/PaymentInfo';
+import { canAdvanceOrder, isStripe } from '@/utils/payment';
 
 export default function OrderHistoryPage() {
   useDocumentTitle('Đơn hàng của tôi');
@@ -109,7 +111,10 @@ export default function OrderHistoryPage() {
                       <span className="font-mono font-bold text-ink">{o.orderCode}</span>
                       <span className="text-muted">{formatDateTime(o.createdAt)}</span>
                     </div>
-                    <StatusBadge type="order" value={o.status} />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <PaymentInfo order={o} compact />
+                      <StatusBadge type="order" value={o.status} />
+                    </div>
                   </div>
                   <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-3">
@@ -134,7 +139,7 @@ export default function OrderHistoryPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft px-5 py-3">
-                    {o.status === 'SHIPPING' && (
+                    {o.status === 'SHIPPING' && canAdvanceOrder(o) && (
                       <Button size="sm" onClick={() => setReceiveId(o._id)} disabled={busy}>Đã nhận được hàng</Button>
                     )}
                     {o.status === 'PENDING' && (
@@ -167,7 +172,7 @@ export default function OrderHistoryPage() {
         onConfirm={confirmReceived}
         loading={busy}
         title="Xác nhận đã nhận được hàng?"
-        message="Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD."
+        message={isStripe(data?.page.content.find((o) => o._id === receiveId)) ? 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng.' : 'Đơn hàng sẽ chuyển sang Hoàn thành. Chỉ xác nhận khi bạn đã nhận hàng và thanh toán COD.'}
         confirmLabel="Đã nhận được hàng"
       />
       <ConfirmDialog
@@ -177,7 +182,7 @@ export default function OrderHistoryPage() {
         loading={busy}
         tone="danger"
         title="Hủy đơn hàng này?"
-        message="Chỉ đơn hàng đang chờ xác nhận mới có thể hủy. Sản phẩm sẽ được hoàn lại kho ngay sau khi hủy."
+        message={isStripe(data?.page.content.find((o) => o._id === cancelId)) ? 'Sản phẩm sẽ được hoàn lại kho. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền thử nghiệm.' : 'Chỉ đơn hàng đang chờ xác nhận mới có thể hủy. Sản phẩm sẽ được hoàn lại kho ngay sau khi hủy.'}
         confirmLabel="Hủy đơn hàng"
         cancelLabel="Giữ đơn hàng"
         reason={{ label: 'Lý do hủy đơn', presets: CUSTOMER_CANCEL_REASONS, required: true, placeholder: 'Chọn lý do ở trên hoặc nhập lý do khác' }}

@@ -15,8 +15,8 @@ export function validateAddress(a) {
 }
 
 export const orderService = {
-  checkout({ shippingAddress, expectedItems, idempotencyKey }) {
-    return apiRequest('/orders', { method: 'POST', auth: true, timeoutMs: 30000, headers: { 'Idempotency-Key': idempotencyKey }, body: { shippingAddress, expectedItems } });
+  checkout({ shippingAddress, expectedItems, idempotencyKey, paymentMethod = 'COD' }) {
+    return apiRequest('/orders', { method: 'POST', auth: true, timeoutMs: 30000, headers: { 'Idempotency-Key': idempotencyKey }, body: { shippingAddress, expectedItems, paymentMethod } });
   },
   listMine(query = {}, signal) {
     return apiRequest(apiQuery('/orders/me', { page: 1, size: 5, ...query }), { auth: true, signal });

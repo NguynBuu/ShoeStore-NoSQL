@@ -14,6 +14,54 @@ $replicaScript = Join-Path $root 'database\scripts\checkout-replica.ps1'
 $demoUri = 'mongodb://127.0.0.1:27019/ShoeStore_demo?replicaSet=shoestore-demo-rs'
 $backendPath = Join-Path $root 'backend'
 $frontendPath = Join-Path $root 'frontend'
+$stripeConfigPath = Join-Path $root '.env.stripe.local'
+
+function Get-StripeEnvironment {
+    # Explicit defaults also override any Stripe variables inherited from Windows.
+    $config = @{
+        STRIPE_ENABLED = 'false'
+        STRIPE_SECRET_KEY = ''
+        STRIPE_WEBHOOK_SECRET = ''
+        STRIPE_RETURN_BASE_URL = 'http://localhost:5173'
+    }
+    if (!(Test-Path -LiteralPath $stripeConfigPath)) {
+        Write-Host 'Stripe Sandbox: disabled (no local configuration). COD is available.'
+        return $config
+    }
+
+    $values = @{}
+    try {
+        foreach ($line in (Get-Content -LiteralPath $stripeConfigPath -Encoding UTF8 -ErrorAction Stop)) {
+            $entry = $line.Trim()
+            if (!$entry -or $entry.StartsWith('#')) { continue }
+            $parts = $entry.Split('=', 2)
+            $name = $parts[0].Trim()
+            if ($parts.Count -ne 2 -or !$config.ContainsKey($name) -or $values.ContainsKey($name)) {
+                throw 'Invalid Stripe configuration entry.'
+            }
+            $values[$name] = $parts[1].Trim()
+        }
+        if ($values.STRIPE_ENABLED -eq 'true') {
+            if ($values.STRIPE_SECRET_KEY -cnotmatch '^sk_test_[A-Za-z0-9_]+$' -or
+                $values.STRIPE_WEBHOOK_SECRET -cnotmatch '^whsec_[A-Za-z0-9_]+$' -or
+                ($values.ContainsKey('STRIPE_RETURN_BASE_URL') -and $values.STRIPE_RETURN_BASE_URL -cne 'http://localhost:5173')) {
+                throw 'Invalid Sandbox credentials or return URL.'
+            }
+            $config.STRIPE_ENABLED = 'true'
+            $config.STRIPE_SECRET_KEY = $values.STRIPE_SECRET_KEY
+            $config.STRIPE_WEBHOOK_SECRET = $values.STRIPE_WEBHOOK_SECRET
+            Write-Host 'Stripe Sandbox: enabled for this backend process.'
+        } elseif ($values.ContainsKey('STRIPE_ENABLED') -and $values.STRIPE_ENABLED -ne 'false') {
+            throw 'Invalid Stripe enabled flag.'
+        } else {
+            Write-Host 'Stripe Sandbox: disabled. COD is available.'
+        }
+    } catch {
+        # Never display file contents, credentials, or parser exceptions.
+        Write-Warning 'Invalid .env.stripe.local configuration. Stripe Sandbox is disabled; COD is available.'
+    }
+    return $config
+}
 
 function Get-ProcessRecord([System.Diagnostics.Process] $Process) {
     [pscustomobject]@{
@@ -299,7 +347,7 @@ try {
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     $secret = [Convert]::ToBase64String($bytes)
     $javaExecutable = Join-Path $javaHome 'bin\java.exe'
-    Start-App 'backend' $backendPath $javaExecutable @('-jar', ('"' + $jarPath + '"')) @{
+    $backendEnvironment = @{
         JWT_SECRET = $secret
         JWT_EXPIRATION_SECONDS = '3600'
         SHOESTORE_MONGODB_URI = $demoUri
@@ -310,6 +358,13 @@ try {
         SPRING_DEVTOOLS_RESTART_ENABLED = 'false'
         LOGGING_FILE_NAME = (Join-Path $runtime 'backend.log')
     }
+    $stripeEnvironment = Get-StripeEnvironment
+    foreach ($name in $stripeEnvironment.Keys) {
+        $backendEnvironment[$name] = $stripeEnvironment[$name]
+    }
+    Start-App 'backend' $backendPath $javaExecutable @('-jar', ('"' + $jarPath + '"')) $backendEnvironment
+    $stripeEnvironment = $null
+    $backendEnvironment = $null
     $secret = $null
     Write-Host 'Chờ Backend và health API...'
     Wait-AppReady 'backend' 8080
